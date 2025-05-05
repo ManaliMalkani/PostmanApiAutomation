@@ -99,11 +99,6 @@ stages:
           KeyVaultName: instoreapiautomation-dev
           kubernetesRegion: un-dev
           k8sValues: develop.k8s-values.yaml
-        - env: test
-          projectName: instore-api-automation-test
-          KeyVaultName: instoreapiautomation-test
-          kubernetesRegion: un-dev
-          k8sValues: test.k8s-values.yaml
         - env: prod
           projectName: instore-api-automation-prod
           KeyVaultName: instoreapiautomation

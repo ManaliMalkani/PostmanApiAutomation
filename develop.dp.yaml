@@ -1,14 +1,14 @@
 
 application: instore-api-automation
-productOwner: az-dp-bta-instore-develop
+productOwner: rosingh@mafcarrefour.com
 productName: instore-api-automation-develop
-region: un
-businessFunctions: bta
-businessVertical: instore
+region: uaenorth
+businessFunctions: Instore
+businessVertical: instorecustomerexperience
 keyvaultName: instoreapiautomation-develop
-developerGroup: az-dp-bta-instore-develop
-readerGroup: az-dp-bta-instore-develop
+developerGroup: az-dp-Instore-Instorecustomerexperience-develop
+readerGroup: az-dp-Instore-Instorecustomerexperience-admin
 environment: dev
-businessImpact: critical
-ownerName: az-dp-bta-instore-develop
+businessImpact: medium
+ownerName: rosingh@mafcarrefour.com
 services: []
