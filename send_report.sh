@@ -1,72 +1,117 @@
 #!/bin/bash
 
-# Load NVM
+# ✅ Load NVM properly
 export NVM_DIR="$HOME/.nvm"
 source "$NVM_DIR/nvm.sh"
 
-# Use Node.js v24.5.0
+# ✅ Use Node.js version (ensure it's installed)
 nvm install 24.5.0 > /dev/null
 nvm use 24.5.0
 
-# 📅 Date + Time
+# 📅 Date + Time for subject and report reference
 TODAY=$(date +"%Y-%m-%d | %I:%M %p")
 DATE_FOLDER=$(date +"%Y-%m-%d_%H-%M")
-REPORTS_DIR="$HOME/Library/CloudStorage/OneDrive-MAFRetail/API Test reports/Evs Daily Reports/$DATE_FOLDER"
 
-# 📁 Create folder for reports
-mkdir -p "$REPORTS_DIR"
-
-# 📦 Repo setup
-REPO_DIR="$HOME/instore-api-automation"
-COLLECTION_PATH="$REPO_DIR/postman/collections/EVS Collection Automation.postman_collection.json"
-ENV_PATH="$REPO_DIR/postman/environments/evs-qa.postman_environment.json"
-HTML_REPORT_PATH="$REPORTS_DIR/report.html"
-JSON_REPORT_PATH="$REPORTS_DIR/newman-summary.json"
-
-echo "📢 Repo exists, pulling latest changes..."
-git -C "$REPO_DIR" pull
-
-echo "♻️ Cleaning old reports..."
-rm -f "$REPORTS_DIR"/*.json "$REPORTS_DIR"/*.html
-
-# ▶️ Run Newman Test
-echo "🚀 Running Newman collection..."
-npx newman run "$COLLECTION_PATH" \
-    -e "$ENV_PATH" \
-    --reporters cli,html,json \
-    --reporter-html-export "$HTML_REPORT_PATH" \
-    --reporter-json-export "$JSON_REPORT_PATH"
-
-# ✅ Validate output
-if [ ! -f "$JSON_REPORT_PATH" ]; then
-  echo "❌ Newman run failed or no JSON report found."
-  exit 1
+# ✅ Clone or pull latest Bitbucket repo
+REPO_DIR="/tmp/instore-api-automation"
+if [ -d "$REPO_DIR" ]; then
+  echo "📢 Repo exists, pulling latest changes..."
+  git -C "$REPO_DIR" pull
+else
+  echo "📢 Cloning repo fresh..."
+  git clone https://ManaliMalkani@bitbucket.org/c4hybris/instore-api-automation.git "$REPO_DIR"
 fi
 
-# 📊 Extract summary stats
-TOTAL_REQUESTS=$(jq '.run.stats.requests.total' "$JSON_REPORT_PATH")
-TOTAL_FAILURES=$(jq '.run.stats.tests.failed' "$JSON_REPORT_PATH")
-TOTAL_TESTS=$(jq '.run.stats.tests.total' "$JSON_REPORT_PATH")
-TOTAL_ASSERTIONS_FAILED=$(jq '.run.failures | length' "$JSON_REPORT_PATH")
+# ✅ Use fresh collection from repo
+COLLECTION_PATH="$REPO_DIR/postman/collections/EVS Collection Automation.postman_collection.json"
+ENV_PATH="$REPO_DIR/EnvironmentVariable/PROD.postman_environment.json"
+REPORT_FOLDER="/Users/mamalkani/Library/CloudStorage/OneDrive-MAFRetail/API Test reports/Evs Daily Reports/$DATE_FOLDER"
+SUMMARY_JSON="$REPORT_FOLDER/newman-summary.json"
+REPORT_HTML="$REPORT_FOLDER/report.html"
 
-# 📨 Email body
+SHAREPOINT_REPORT_LINK="https://mafcarrefour-my.sharepoint.com/my?id=%2Fpersonal%2Fmamalkani%5Fmafcarrefour%5Fcom%2FDocuments%2FAPI%20Test%20reports%2FEvs%20Daily%20Reports&FolderCTID=0x012000732A3CC68FC4B24C9D4ED4A3139A1A97"
+
+mkdir -p "$REPORT_FOLDER"
+
+# ♻️ Cleanup old reports older than 2 days
+echo "♻️ Cleaning old reports..."
+find "/Users/mamalkani/Library/CloudStorage/OneDrive-MAFRetail/API Test reports/Evs Daily Reports" -type d -mtime +2 -exec rm -rf {} +
+
+# ✅ Step 1: Run Newman with htmlextra + JSON
+/Users/mamalkani/.nvm/versions/node/v24.4.0/bin/npx newman run "$COLLECTION_PATH" -e "$ENV_PATH" \
+  --reporters cli,json,htmlextra \
+  --reporter-json-export "$SUMMARY_JSON" \
+  --reporter-htmlextra-export "$REPORT_HTML"
+
+# ✅ Step 2: Extract Summary Stats
+ITERATIONS=$(jq '.run.stats.iterations.total' "$SUMMARY_JSON")
+REQUESTS=$(jq '.run.stats.requests.total' "$SUMMARY_JSON")
+ASSERTIONS=$(jq '.run.stats.assertions.total' "$SUMMARY_JSON")
+FAILURES=$(jq '.run.stats.assertions.failed' "$SUMMARY_JSON")
+PASSED=$((ASSERTIONS - FAILURES))
+
+# ✅ Step 3: Max/Min Response Time
+MAX_TIME=$(jq '[.run.executions[] | select(.response.responseTime != null) | .response.responseTime] | max' "$SUMMARY_JSON")
+MIN_TIME=$(jq '[.run.executions[] | select(.response.responseTime != null) | .response.responseTime] | min' "$SUMMARY_JSON")
+
+# ✅ Step 4: Total Duration
+START_TIME=$(jq -r '.run.timings.started' "$SUMMARY_JSON")
+END_TIME=$(jq -r '.run.timings.completed' "$SUMMARY_JSON")
+
+if [[ "$START_TIME" =~ ^[0-9]+$ && "$END_TIME" =~ ^[0-9]+$ ]]; then
+  DURATION_MS=$((END_TIME - START_TIME))
+  TOTAL_DURATION=$(awk "BEGIN {printf \"%.2f\", $DURATION_MS/1000}")
+else
+  TOTAL_DURATION="N/A"
+fi
+
+# ✅ Step 5: Email Body
 EMAIL_BODY=$(cat <<EOF
-<h2>📋 EVS API Automation Report</h2>
-<p><strong>Date:</strong> $TODAY</p>
-<p><strong>Total Requests:</strong> $TOTAL_REQUESTS</p>
-<p><strong>Total Tests:</strong> $TOTAL_TESTS</p>
-<p><strong>Test Failures:</strong> $TOTAL_FAILURES</p>
-<p><strong>Assertion Failures:</strong> $TOTAL_ASSERTIONS_FAILED</p>
-<p>🔗 <a href="$HTML_REPORT_PATH">View HTML Report</a></p>
+Hi Team,
+
+Please find below the API Test Summary of EVS ✅
+
+📊 TEST SUMMARY
+───────────────────────────────
+🔁 Iterations         : $ITERATIONS
+📡 Requests           : $REQUESTS
+📝 Assertions         : $ASSERTIONS
+✅ Passed             : $PASSED
+❌ Failures           : $FAILURES
+
+⏱️ RESPONSE TIMES
+───────────────────────────────
+🚀 Max Response       : ${MAX_TIME} ms
+🐢 Min Response       : ${MIN_TIME} ms
+🕒 Total Duration     : ${TOTAL_DURATION} seconds
+
+📎 REPORT LINK
+───────────────────────────────
+🔗 $SHAREPOINT_REPORT_LINK
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Thanks & Regards
 EOF
 )
 
-# 📧 Send Report (Dummy API)
-curl --location 'https://api-test.retailsso.com/v1/evs/send-automation-report' \
---header 'Content-Type: application/json' \
---data "{
-    \"subject\": \"EVS Automation Report - $TODAY\",
-    \"body\": \"$EMAIL_BODY\"
-}"
+# ✅ Step 6: Send Email via API
+JSON_PAYLOAD=$(jq -n \
+  --arg subject "EVS | Daily API Summary | $TODAY" \
+  --arg to "ssrivastav@mafcarrefour.com" \
+  --arg from "ssrivastav@mafcarrefour.com" \
+  --arg cc "mamalkani@mafcarrefour.com" \
+  --arg body "$EMAIL_BODY" \
+  '{subject: $subject, toMailId: $to, fromMailId: $from, CC: $cc, body: $body}')
 
-echo "✅ Report email sent successfully at $TODAY ✅"
+curl --fail --show-error --location 'https://erefundprod.retailsso.com/createrefundreport' \
+  --header 'accept: application/json' \
+  --header 'Content-Type: application/json' \
+  --header 'channelId: intellPlanner' \
+  --data-raw "$JSON_PAYLOAD"
+
+STATUS=$?
+if [ $STATUS -eq 0 ]; then
+  echo "✅ Report email sent successfully at $TODAY ✅"
+else
+  echo "❌ Failed to send report email ❌"
+fi
