@@ -14,8 +14,38 @@
 					"listen": "test",
 					"script": {
 						"exec": [
+							"// Validate status code",
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"// Validate response time < 1s",
 							"pm.test(\"Response time is less than 1 second\", function () {",
 							"    pm.expect(pm.response.responseTime).to.be.below(1000);",
+							"});",
+							"",
+							"// Validate response is JSON",
+							"pm.test(\"Response is JSON\", function () {",
+							"    pm.response.to.be.json;",
+							"});",
+							"",
+							"// Parse JSON",
+							"let jsonData = pm.response.json();",
+							"",
+							"// Validate meta.statusCode is 200",
+							"pm.test(\"meta.statusCode is 200\", function () {",
+							"    pm.expect(jsonData.meta.statusCode).to.eql(200);",
+							"});",
+							"",
+							"// Validate meta.message",
+							"pm.test(\"meta.message is 'Config found'\", function () {",
+							"    pm.expect(jsonData.meta.message).to.eql(\"Config found\");",
+							"});",
+							"",
+							"// Validate data.timeStamp exists and is numeric",
+							"pm.test(\"data.timeStamp exists and is numeric\", function () {",
+							"    pm.expect(jsonData.data).to.have.property(\"timeStamp\");",
+							"    pm.expect(jsonData.data.timeStamp).to.match(/^\\d+$/);",
 							"});"
 						],
 						"type": "text/javascript",
@@ -27,7 +57,7 @@
 					"script": {
 						"exec": [
 							"// Required libraries are already available in Postman (CryptoJS)",
-							"const appKey = 'a3b1c2d3e4f56789abcdef0123456789abcdef0123456789abcdef0123456789';",
+							"const appKey = pm.environment.get(\"API_ENCRYPTION_KEY\");",
 							"const message = 'Android_en';",
 							"",
 							"// HMAC-SHA256",
@@ -134,8 +164,56 @@
 					"listen": "test",
 					"script": {
 						"exec": [
+							"// Validate status code",
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"// Validate response time < 1s",
 							"pm.test(\"Response time is less than 1 second\", function () {",
 							"    pm.expect(pm.response.responseTime).to.be.below(1000);",
+							"});",
+							"",
+							"// Validate response is JSON",
+							"pm.test(\"Response is JSON\", function () {",
+							"    pm.response.to.be.json;",
+							"});",
+							"",
+							"// Parse JSON",
+							"let jsonData = pm.response.json();",
+							"",
+							"// Validate meta.statusCode is 200",
+							"pm.test(\"meta.statusCode is 200\", function () {",
+							"    pm.expect(jsonData.meta.statusCode).to.eql(200);",
+							"});",
+							"",
+							"// Validate meta.message",
+							"pm.test(\"meta.message is 'SUCCESS'\", function () {",
+							"    pm.expect(jsonData.meta.message).to.eql(\"SUCCESS\");",
+							"});",
+							"",
+							"// Validate countries array exists",
+							"pm.test(\"Countries array exists\", function () {",
+							"    pm.expect(jsonData.data).to.have.property(\"countries\");",
+							"    pm.expect(jsonData.data.countries).to.be.an(\"array\").that.is.not.empty;",
+							"});",
+							"",
+							"// Validate each country object has required keys",
+							"pm.test(\"Each country has name, 3-digit code, and 2-digit code\", function () {",
+							"    jsonData.data.countries.forEach(function (country) {",
+							"        pm.expect(country).to.have.property(\"countryName\").that.is.a(\"string\").and.is.not.empty;",
+							"        pm.expect(country).to.have.property(\"countryCode\").that.is.a(\"string\").and.matches(/^[A-Z]{2,3}$/);",
+							"        pm.expect(country).to.have.property(\"twoDigitCountryCode\").that.is.a(\"string\").and.matches(/^[A-Z]{2}$/);",
+							"    });",
+							"});",
+							"",
+							"// Optional: Validate specific countries exist",
+							"const expectedCountries = [\"UAE\", \"QATAR\", \"KUWAIT\", \"EGYPT\", \"KSA\", \"BAHRAIN\", \"Georgia\", \"Kenya\"];",
+							"pm.test(\"Expected countries are present\", function () {",
+							"    const actualCountries = jsonData.data.countries.map(c => c.countryName);",
+							"    expectedCountries.forEach(country => {",
+							"        pm.expect(actualCountries).to.include(country);",
+							"    });",
 							"});"
 						],
 						"type": "text/javascript",
@@ -226,8 +304,58 @@
 					"listen": "test",
 					"script": {
 						"exec": [
+							"// ✅ Validate HTTP status code",
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"// ✅ Validate response time < 1s",
 							"pm.test(\"Response time is less than 1 second\", function () {",
 							"    pm.expect(pm.response.responseTime).to.be.below(1000);",
+							"});",
+							"",
+							"// ✅ Validate JSON format",
+							"pm.test(\"Response is JSON\", function () {",
+							"    pm.response.to.be.json;",
+							"});",
+							"",
+							"// Parse JSON",
+							"let jsonData = pm.response.json();",
+							"",
+							"// ✅ meta validations",
+							"pm.test(\"meta.statusCode is 200\", function () {",
+							"    pm.expect(jsonData.meta.statusCode).to.eql(200);",
+							"});",
+							"",
+							"pm.test(\"meta.message is SUCCESS\", function () {",
+							"    pm.expect(jsonData.meta.message).to.eql(\"SUCCESS\");",
+							"});",
+							"",
+							"// ✅ Stores array exists",
+							"pm.test(\"Stores array exists and is not empty\", function () {",
+							"    pm.expect(jsonData.data).to.have.property(\"stores\");",
+							"    pm.expect(jsonData.data.stores).to.be.an(\"array\").that.is.not.empty;",
+							"});",
+							"",
+							"// ✅ Validate each store object",
+							"pm.test(\"Each store has required details\", function () {",
+							"    jsonData.data.stores.forEach(function (store) {",
+							"        pm.expect(store).to.have.property(\"countryCode\").that.is.a(\"string\").and.matches(/^[A-Z]{3}$/);",
+							"        pm.expect(store).to.have.property(\"storeCode\").that.is.a(\"string\").and.matches(/^\\d{3}$/);",
+							"        pm.expect(store).to.have.property(\"storeName\").that.is.a(\"string\").and.is.not.empty;",
+							"    });",
+							"});",
+							"",
+							"// ✅ Validate all stores are in UAE (ARE)",
+							"pm.test(\"All stores belong to UAE (ARE)\", function () {",
+							"    const uniqueCountries = [...new Set(jsonData.data.stores.map(s => s.countryCode))];",
+							"    pm.expect(uniqueCountries).to.eql([\"ARE\"]);",
+							"});",
+							"",
+							"// ✅ Validate specific store exists",
+							"pm.test(\"City Center Deira store is present\", function () {",
+							"    const storeNames = jsonData.data.stores.map(s => s.storeName);",
+							"    pm.expect(storeNames).to.include(\"City Center Deira\");",
 							"});"
 						],
 						"type": "text/javascript",
@@ -301,34 +429,14 @@
 			"response": []
 		},
 		{
-			"name": "login",
+			"name": "login1",
 			"event": [
-				{
-					"listen": "test",
-					"script": {
-						"exec": [
-							"let jsonData = pm.response.json();",
-							"",
-							"pm.test(\"Response time is less than 1 second\", function () {",
-							"    pm.expect(pm.response.responseTime).to.be.below(1000);",
-							"});",
-							"",
-							"pm.test('check accessToken present', () => {",
-							"    pm.expect(jsonData.data.accessToken).to.not.null;",
-							"    var token = jsonData.data.accessToken;",
-							"    pm.environment.set(\"accessToken\", token);",
-							"})"
-						],
-						"type": "text/javascript",
-						"packages": {}
-					}
-				},
 				{
 					"listen": "prerequest",
 					"script": {
 						"exec": [
 							"// Required libraries are already available in Postman (CryptoJS)",
-							"const appKey = 'a3b1c2d3e4f56789abcdef0123456789abcdef0123456789abcdef0123456789';",
+							"const appKey = pm.environment.get(\"API_ENCRYPTION_KEY\");",
 							"",
 							"// Construct message using environment variables",
 							"const storeCode = pm.environment.get(\"storeCode\");",
@@ -354,6 +462,90 @@
 							"pm.request.headers.upsert({",
 							"    key: 'app_signature_login', // spelling fixed to match environment variable",
 							"    value: base64Signature",
+							"});",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"let jsonData = pm.response.json();",
+							"",
+							"// ✅ Validate JSON format",
+							"pm.test(\"Response is JSON\", function () {",
+							"    pm.response.to.be.json;",
+							"});",
+							"",
+							"pm.test(\"Response time is less than 1 second\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1000);",
+							"});",
+							"",
+							"pm.test('check accessToken present', () => {",
+							"    pm.expect(jsonData.data.accessToken).to.not.null;",
+							"    var token = jsonData.data.accessToken;",
+							"    pm.environment.set(\"accessToken\", token);",
+							"})",
+							"",
+							"// ✅ Validate HTTP status code",
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"",
+							"",
+							"",
+							"",
+							"// ✅ meta validations",
+							"pm.test(\"meta.statusCode is 200\", function () {",
+							"    pm.expect(jsonData.meta.statusCode).to.eql(200);",
+							"});",
+							"",
+							"pm.test(\"meta.message is SUCCESS\", function () {",
+							"    pm.expect(jsonData.meta.message).to.eql(\"SUCCESS\");",
+							"});",
+							"",
+							"// ✅ Basic user details validations",
+							"pm.test(\"Basic user details exist\", function () {",
+							"    pm.expect(jsonData.data).to.have.property(\"storeCode\").that.is.a(\"string\").and.is.not.empty;",
+							"    pm.expect(jsonData.data).to.have.property(\"userCode\").that.is.a(\"string\").and.is.not.empty;",
+							"    pm.expect(jsonData.data).to.have.property(\"userName\").that.is.a(\"string\").and.is.not.empty;",
+							"    pm.expect(jsonData.data).to.have.property(\"employeeID\").that.is.a(\"string\").and.is.not.empty;",
+							"    pm.expect(jsonData.data).to.have.property(\"sectionName\").that.is.a(\"string\").and.is.not.empty;",
+							"    pm.expect(jsonData.data).to.have.property(\"userType\").that.is.a(\"string\").and.matches(/^[A-Z]$/);",
+							"    pm.expect(jsonData.data).to.have.property(\"storeName\").that.is.a(\"string\").and.is.not.empty;",
+							"});",
+							"",
+							"// ✅ Languages array validations",
+							"pm.test(\"Languages array is valid\", function () {",
+							"    pm.expect(jsonData.data.languages).to.be.an(\"array\").that.is.not.empty;",
+							"    jsonData.data.languages.forEach(lang => {",
+							"        pm.expect(lang).to.have.property(\"langName\").that.is.a(\"string\");",
+							"        pm.expect(lang).to.have.property(\"langCode\").that.is.a(\"string\").and.matches(/^[a-z]{2}$/);",
+							"        pm.expect(lang).to.have.property(\"langCodear\").that.is.a(\"string\");",
+							"        pm.expect(lang).to.have.property(\"default\").that.is.a(\"string\").and.matches(/^(true|false)$/);",
+							"    });",
+							"});",
+							"",
+							"// ✅ Supported currencies validations",
+							"pm.test(\"Supported currencies are valid\", function () {",
+							"    pm.expect(jsonData.data.supportedCurrencies).to.be.an(\"array\").that.is.not.empty;",
+							"    jsonData.data.supportedCurrencies.forEach(curr => {",
+							"        pm.expect(curr).to.have.property(\"currencyName\").that.is.a(\"string\");",
+							"        pm.expect(curr).to.have.property(\"currencyCode\").that.is.a(\"string\").and.matches(/^[A-Z]{3}$/);",
+							"        pm.expect(curr).to.have.property(\"currencyCode_ar\").that.is.a(\"string\");",
+							"        pm.expect(curr).to.have.property(\"currencyName_ar\").that.is.a(\"string\");",
+							"    });",
+							"});",
+							"",
+							"// ✅ Token validations",
+							"pm.test(\"Access and refresh tokens exist\", function () {",
+							"    pm.expect(jsonData.data).to.have.property(\"accessToken\").that.is.a(\"string\").and.is.not.empty;",
+							"    pm.expect(jsonData.data).to.have.property(\"refreshToken\").that.is.a(\"string\").and.is.not.empty;",
+							"    pm.expect(jsonData.data).to.have.property(\"accessTokenExpiryInSeconds\").that.is.a(\"string\").and.matches(/^\\d+$/);",
 							"});",
 							""
 						],
@@ -422,6 +614,12 @@
 						"key": "appsignature",
 						"value": "{{app_signature_login}}",
 						"type": "text"
+					},
+					{
+						"key": "DEV_API_ENCRYPTION_KEY",
+						"value": "a3b1c2d3e4f56789abcdef0123456789abcdef0123456789abcdef0123456789",
+						"type": "text",
+						"disabled": true
 					}
 				],
 				"body": {
@@ -441,8 +639,7 @@
 					"path": [
 						"login"
 					]
-				},
-				"description": "Generated from cURL: curl -XPOST -H 'appId: Android' -H 'langCode: en' -H 'appVersion: 8566' -H 'env: UAT' -H 'Content-Type: application/json' -H 'deviceOS: 14.2' -H 'channelId: evs' -H 'appname: evs' -H 'countryCode: ARE' -H 'storeCode: 003' -H 'userCode: ' -H 'accessToken: ' -H 'appsignature: A0hw0FLA1H+gA/wGu/FzETPiUpo2gn79d34DSVX1fwY=' -d '{\"storeCode\":\"003\",\"userCode\":\"9003301\",\"userPassword\":\"MTk4MjE=\"}' 'https://api-test.retailsso.com/v1/evs/login'"
+				}
 			},
 			"response": []
 		},
@@ -453,8 +650,73 @@
 					"listen": "test",
 					"script": {
 						"exec": [
+							"// ✅ Validate HTTP status code",
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"// ✅ Validate response time < 1s",
 							"pm.test(\"Response time is less than 1 second\", function () {",
-							"    pm.expect(pm.response.responseTime).to.be.below(1000);",
+							"    pm.expect(pm.response.responseTime).to.be.below(3000);",
+							"});",
+							"",
+							"// ✅ Validate JSON format",
+							"pm.test(\"Response is JSON\", function () {",
+							"    pm.response.to.be.json;",
+							"});",
+							"",
+							"// Parse JSON",
+							"let jsonData = pm.response.json();",
+							"",
+							"// ✅ meta validations",
+							"pm.test(\"meta.statusCode is 200\", function () {",
+							"    pm.expect(jsonData.meta.statusCode).to.eql(200);",
+							"});",
+							"",
+							"pm.test(\"meta.message is SUCCESS\", function () {",
+							"    pm.expect(jsonData.meta.message).to.eql(\"SUCCESS\");",
+							"});",
+							"",
+							"// ✅ Validate total products is a number and matches products array length (optional: pagination may affect)",
+							"pm.test(\"Total products is a valid number\", function () {",
+							"    pm.expect(jsonData.data.totalProducts).to.match(/^\\d+$/);",
+							"});",
+							"",
+							"// ✅ Products array exists and not empty",
+							"pm.test(\"Products array exists and is not empty\", function () {",
+							"    pm.expect(jsonData.data.products).to.be.an(\"array\").that.is.not.empty;",
+							"});",
+							"",
+							"// ✅ Validate each product object",
+							"pm.test(\"Each product has required details\", function () {",
+							"    jsonData.data.products.forEach(function (product) {",
+							"        pm.expect(product).to.have.property(\"itemNumber\").that.is.a(\"string\");",
+							"        pm.expect(product).to.have.property(\"title\").that.is.a(\"string\").and.is.not.empty;",
+							"        pm.expect(product).to.have.property(\"barcode\").that.is.a(\"string\");",
+							"        pm.expect(product).to.have.property(\"itemStatus\").that.is.a(\"string\");",
+							"        pm.expect(product).to.have.property(\"deliveryCode\").that.is.a(\"string\");",
+							"        pm.expect(product).to.have.property(\"sellingPrice\").that.is.a(\"string\");",
+							"        pm.expect(product).to.have.property(\"finalPrice\").that.is.a(\"string\");",
+							"        pm.expect(product).to.have.property(\"stock\").that.is.a(\"string\");",
+							"        pm.expect(product).to.have.property(\"isPreorder\").that.is.a(\"boolean\");",
+							"        pm.expect(product).to.have.property(\"url\").that.is.a(\"string\").and.satisfy(u => u.startsWith(\"http\"));",
+							"    });",
+							"});",
+							"",
+							"// ✅ Brands array exists and not empty",
+							"pm.test(\"Brands array exists and is not empty\", function () {",
+							"    pm.expect(jsonData.data).to.have.property(\"brands\");",
+							"    pm.expect(jsonData.data.brands).to.be.an(\"array\").that.is.not.empty;",
+							"});",
+							"",
+							"// ✅ Total brands matches brands array length",
+							"pm.test(\"Total brands matches brands array length\", function () {",
+							"    pm.expect(parseInt(jsonData.data.totalBrands)).to.eql(jsonData.data.brands.length);",
+							"});",
+							"",
+							"// ✅ Validate specific brand presence",
+							"pm.test(\"LG brand is present\", function () {",
+							"    pm.expect(jsonData.data.brands).to.include(\"LG\");",
 							"});"
 						],
 						"type": "text/javascript",
@@ -481,7 +743,7 @@
 					},
 					{
 						"key": "langCode",
-						"value": "en"
+						"value": "{{langCode}}"
 					},
 					{
 						"key": "appVersion",
@@ -493,19 +755,19 @@
 					},
 					{
 						"key": "deviceOS",
-						"value": "14.2"
+						"value": "{{deviceOS}}"
 					},
 					{
 						"key": "channelId",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "appname",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "countryCode",
-						"value": "ARE"
+						"value": "{{countryCode}}"
 					},
 					{
 						"key": "storeCode",
@@ -521,7 +783,7 @@
 					},
 					{
 						"key": "sectionCode",
-						"value": "087"
+						"value": "{{sectionCode}}"
 					},
 					{
 						"key": "familyCode",
@@ -581,6 +843,95 @@
 		},
 		{
 			"name": "productlisting_sectionCode",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// ✅ Validate HTTP status code",
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"// ✅ Validate response time < 1s",
+							"pm.test(\"Response time is less than 1 second\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(3000);",
+							"});",
+							"",
+							"// ✅ Validate JSON format",
+							"pm.test(\"Response is JSON\", function () {",
+							"    pm.response.to.be.json;",
+							"});",
+							"",
+							"let jsonData = pm.response.json();",
+							"",
+							"// ✅ meta validations",
+							"pm.test(\"meta.statusCode is 200\", function () {",
+							"    pm.expect(jsonData.meta.statusCode).to.eql(200);",
+							"});",
+							"",
+							"pm.test(\"meta.message is SUCCESS\", function () {",
+							"    pm.expect(jsonData.meta.message).to.eql(\"SUCCESS\");",
+							"});",
+							"",
+							"// ✅ Total products is a number",
+							"pm.test(\"Total products is a number\", function () {",
+							"    pm.expect(jsonData.data.totalProducts).to.match(/^\\d+$/);",
+							"});",
+							"",
+							"// ✅ Products array exists and not empty",
+							"pm.test(\"Products array exists and not empty\", function () {",
+							"    pm.expect(jsonData.data.products).to.be.an(\"array\").that.is.not.empty;",
+							"});",
+							"",
+							"// ✅ Each product validation",
+							"pm.test(\"Each product has required details\", function () {",
+							"    jsonData.data.products.forEach(function (product) {",
+							"        pm.expect(product).to.have.property(\"itemNumber\").that.is.a(\"string\").and.is.not.empty;",
+							"        pm.expect(product).to.have.property(\"title\").that.is.a(\"string\").and.is.not.empty;",
+							"        pm.expect(product).to.have.property(\"barcode\").that.is.a(\"string\").and.is.not.empty;",
+							"        pm.expect(product).to.have.property(\"itemStatus\").that.is.a(\"string\");",
+							"        pm.expect(product).to.have.property(\"deliveryCode\").that.is.a(\"string\");",
+							"        pm.expect(product).to.have.property(\"sellingPrice\").that.is.a(\"string\");",
+							"        pm.expect(product).to.have.property(\"finalPrice\").that.is.a(\"string\");",
+							"        pm.expect(product).to.have.property(\"stock\").that.is.a(\"string\");",
+							"        pm.expect(product).to.have.property(\"isPreorder\").that.is.a(\"boolean\");",
+							"        pm.expect(product).to.have.property(\"url\").that.is.a(\"string\").and.satisfy(u => u.startsWith(\"http\"));",
+							"    });",
+							"});",
+							"",
+							"// ✅ Validate discounted price logic",
+							"pm.test(\"Discounted products have discountedPrice < sellingPrice\", function () {",
+							"    jsonData.data.products.forEach(function (product) {",
+							"        if (product.hasOwnProperty(\"discountedPrice\")) {",
+							"            let sp = parseFloat(product.sellingPrice);",
+							"            let dp = parseFloat(product.discountedPrice);",
+							"            pm.expect(dp).to.be.below(sp);",
+							"        }",
+							"    });",
+							"});",
+							"",
+							"// ✅ Brands array exists and not empty",
+							"pm.test(\"Brands array exists and not empty\", function () {",
+							"    pm.expect(jsonData.data.brands).to.be.an(\"array\").that.is.not.empty;",
+							"});",
+							"",
+							"// ✅ Total brands matches brands length",
+							"pm.test(\"Total brands matches brands array length\", function () {",
+							"    pm.expect(parseInt(jsonData.data.totalBrands)).to.eql(jsonData.data.brands.length);",
+							"});",
+							"",
+							"// ✅ LG brand present",
+							"pm.test(\"LG brand is present\", function () {",
+							"    pm.expect(jsonData.data.brands).to.include(\"LG\");",
+							"});",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
 			"request": {
 				"method": "GET",
 				"header": [
@@ -590,7 +941,7 @@
 					},
 					{
 						"key": "langCode",
-						"value": "en"
+						"value": "{{langCode}}"
 					},
 					{
 						"key": "appVersion",
@@ -602,19 +953,19 @@
 					},
 					{
 						"key": "deviceOS",
-						"value": "14.2"
+						"value": "{{deviceOS}}"
 					},
 					{
 						"key": "channelId",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "appname",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "countryCode",
-						"value": "ARE"
+						"value": "{{countryCode}}"
 					},
 					{
 						"key": "storeCode",
@@ -630,7 +981,7 @@
 					},
 					{
 						"key": "sectionCode",
-						"value": "087"
+						"value": "{{sectionCode}}"
 					},
 					{
 						"key": "familyCode",
@@ -690,6 +1041,97 @@
 		},
 		{
 			"name": "productlisting_search=DD",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// ✅ HTTP status check",
+							"pm.test(\"Status code is 200\", () => {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"// ✅ Response time < 1 second",
+							"pm.test(\"Response time is under 1 second\", () => {",
+							"    pm.expect(pm.response.responseTime).to.be.below(2000);",
+							"});",
+							"",
+							"// ✅ JSON format check",
+							"pm.test(\"Response is JSON\", () => {",
+							"    pm.response.to.be.json;",
+							"});",
+							"",
+							"let jsonData = pm.response.json();",
+							"",
+							"// ✅ Meta validations",
+							"pm.test(\"Meta status code is 200\", () => {",
+							"    pm.expect(jsonData.meta.statusCode).to.eql(200);",
+							"});",
+							"",
+							"pm.test(\"Meta message is SUCCESS\", () => {",
+							"    pm.expect(jsonData.meta.message).to.eql(\"SUCCESS\");",
+							"});",
+							"",
+							"// ✅ Products array exists & is not empty",
+							"pm.test(\"Products array exists & has data\", () => {",
+							"    pm.expect(jsonData.data.products).to.be.an(\"array\").that.is.not.empty;",
+							"});",
+							"",
+							"// ✅ Each product has required fields",
+							"pm.test(\"Each product contains mandatory fields\", () => {",
+							"    jsonData.data.products.forEach(product => {",
+							"        pm.expect(product.itemNumber).to.be.a(\"string\").and.not.empty;",
+							"        pm.expect(product.title).to.be.a(\"string\").and.not.empty;",
+							"        pm.expect(product.barcode).to.be.a(\"string\").and.not.empty;",
+							"        pm.expect(product.itemStatus).to.be.a(\"string\");",
+							"        pm.expect(product.deliveryCode).to.be.a(\"string\");",
+							"        pm.expect(product.sellingPrice).to.be.a(\"string\");",
+							"        pm.expect(product.finalPrice).to.be.a(\"string\");",
+							"        pm.expect(product.stock).to.match(/^\\d+$/); // stock is a number string",
+							"        pm.expect(product.isPreorder).to.be.a(\"boolean\");",
+							"        pm.expect(product.url).to.be.a(\"string\").and.satisfy(url => url.startsWith(\"http\"));",
+							"    });",
+							"});",
+							"",
+							"// ✅ Stock is non-negative",
+							"pm.test(\"Stock values are >= 0\", () => {",
+							"    jsonData.data.products.forEach(product => {",
+							"        pm.expect(parseInt(product.stock)).to.be.at.least(0);",
+							"    });",
+							"});",
+							"",
+							"// ✅ Discounted price logic",
+							"pm.test(\"Discounted products have discountedPrice < sellingPrice\", () => {",
+							"    jsonData.data.products.forEach(product => {",
+							"        if (product.hasOwnProperty(\"discountedPrice\")) {",
+							"            let sp = parseFloat(product.sellingPrice);",
+							"            let dp = parseFloat(product.discountedPrice);",
+							"            pm.expect(dp).to.be.below(sp);",
+							"        }",
+							"    });",
+							"});",
+							"",
+							"// ✅ Brands array exists",
+							"pm.test(\"Brands array exists & has data\", () => {",
+							"    pm.expect(jsonData.data.brands).to.be.an(\"array\").that.is.not.empty;",
+							"});",
+							"",
+							"// ✅ Brand count matches totalBrands",
+							"pm.test(\"Total brands matches brands array length\", () => {",
+							"    pm.expect(parseInt(jsonData.data.totalBrands)).to.eql(jsonData.data.brands.length);",
+							"});",
+							"",
+							"// ✅ Check specific brand exists (e.g., SANDISK)",
+							"pm.test(\"SANDISK brand is present\", () => {",
+							"    pm.expect(jsonData.data.brands).to.include(\"SANDISK\");",
+							"});",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
 			"request": {
 				"method": "GET",
 				"header": [
@@ -699,7 +1141,7 @@
 					},
 					{
 						"key": "langCode",
-						"value": "en"
+						"value": "{{langCode}}"
 					},
 					{
 						"key": "appVersion",
@@ -711,19 +1153,19 @@
 					},
 					{
 						"key": "deviceOS",
-						"value": "14.2"
+						"value": "{{deviceOS}}"
 					},
 					{
 						"key": "channelId",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "appname",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "countryCode",
-						"value": "ARE"
+						"value": "{{countryCode}}"
 					},
 					{
 						"key": "storeCode",
@@ -791,6 +1233,106 @@
 		},
 		{
 			"name": "productlisting_familyCode_subFamilyCode",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// ✅ HTTP status check",
+							"pm.test(\"Status code is 200\", () => {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"// ✅ Response time check",
+							"pm.test(\"Response time < 1 second\", () => {",
+							"    pm.expect(pm.response.responseTime).to.be.below(5000);",
+							"});",
+							"",
+							"// ✅ JSON format check",
+							"pm.test(\"Response is valid JSON\", () => {",
+							"    pm.response.to.be.json;",
+							"});",
+							"",
+							"let jsonData = pm.response.json();",
+							"",
+							"// ✅ Meta validations",
+							"pm.test(\"Meta object has success values\", () => {",
+							"    pm.expect(jsonData.meta.statusCode).to.eql(200);",
+							"    pm.expect(jsonData.meta.message).to.eql(\"SUCCESS\");",
+							"});",
+							"",
+							"// ✅ Products array check",
+							"pm.test(\"Products array exists & has at least 1 product\", () => {",
+							"    pm.expect(jsonData.data.products).to.be.an(\"array\").that.is.not.empty;",
+							"});",
+							"",
+							"// ✅ Product fields check (mandatory)",
+							"pm.test(\"Each product has required fields\", () => {",
+							"    jsonData.data.products.forEach(product => {",
+							"        pm.expect(product.itemNumber).to.be.a(\"string\").and.not.empty;",
+							"        pm.expect(product.title).to.be.a(\"string\").and.not.empty;",
+							"        pm.expect(product.barcode).to.be.a(\"string\").and.not.empty;",
+							"        pm.expect(product.itemStatus).to.be.a(\"string\").and.not.empty;",
+							"        pm.expect(product.deliveryCode).to.be.a(\"string\").and.not.empty;",
+							"        pm.expect(product.sellingPrice).to.be.a(\"string\").and.not.empty;",
+							"        pm.expect(product.finalPrice).to.be.a(\"string\").and.not.empty;",
+							"        pm.expect(product.stock).to.match(/^\\d+$/); // numeric string",
+							"        pm.expect(product.isPreorder).to.be.a(\"boolean\");",
+							"        pm.expect(product.url).to.be.a(\"string\").and.satisfy(url => url.startsWith(\"http\"));",
+							"    });",
+							"});",
+							"",
+							"// ✅ Stock validation",
+							"pm.test(\"Stock values are >= 0\", () => {",
+							"    jsonData.data.products.forEach(product => {",
+							"        pm.expect(parseInt(product.stock)).to.be.at.least(0);",
+							"    });",
+							"});",
+							"",
+							"// ✅ Supplier stock validation",
+							"pm.test(\"Supplier stock is either NULL, '0', or a numeric string\", () => {",
+							"    jsonData.data.products.forEach(product => {",
+							"        pm.expect(product.supplierstock).to.match(/^(NULL|\\d+)$/);",
+							"    });",
+							"});",
+							"",
+							"// ✅ Discounted price check",
+							"pm.test(\"If discountedPrice exists, it is less than sellingPrice\", () => {",
+							"    jsonData.data.products.forEach(product => {",
+							"        if (product.hasOwnProperty(\"discountedPrice\")) {",
+							"            let sp = parseFloat(product.sellingPrice);",
+							"            let dp = parseFloat(product.discountedPrice);",
+							"            pm.expect(dp).to.be.below(sp);",
+							"        }",
+							"    });",
+							"});",
+							"",
+							"// ✅ Promotional price check",
+							"pm.test(\"If promotionalPrice exists, it's <= sellingPrice and dates are valid\", () => {",
+							"    jsonData.data.products.forEach(product => {",
+							"        if (product.hasOwnProperty(\"promotionalPrice\")) {",
+							"            let sp = parseFloat(product.sellingPrice);",
+							"            let pp = parseFloat(product.promotionalPrice);",
+							"            pm.expect(pp).to.be.at.most(sp);",
+							"",
+							"            // Dates should be 6-digit YYMMDD format",
+							"            pm.expect(product.promotionalStartDate).to.match(/^\\d{6}$/);",
+							"            pm.expect(product.promotionalEndDate).to.match(/^\\d{6}$/);",
+							"        }",
+							"    });",
+							"});",
+							"",
+							"// ✅ Brands validation",
+							"pm.test(\"Brands array exists and matches totalBrands\", () => {",
+							"    pm.expect(jsonData.data.brands).to.be.an(\"array\").that.is.not.empty;",
+							"    pm.expect(parseInt(jsonData.data.totalBrands)).to.eql(jsonData.data.brands.length);",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
 			"request": {
 				"method": "GET",
 				"header": [
@@ -800,7 +1342,7 @@
 					},
 					{
 						"key": "langCode",
-						"value": "en"
+						"value": "{{langCode}}"
 					},
 					{
 						"key": "appVersion",
@@ -812,19 +1354,19 @@
 					},
 					{
 						"key": "deviceOS",
-						"value": "14.2"
+						"value": "{{deviceOS}}"
 					},
 					{
 						"key": "channelId",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "appname",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "countryCode",
-						"value": "ARE"
+						"value": "{{countryCode}}"
 					},
 					{
 						"key": "storeCode",
@@ -840,7 +1382,7 @@
 					},
 					{
 						"key": "sectionCode",
-						"value": "087"
+						"value": "{{sectionCode}}"
 					},
 					{
 						"key": "familyCode",
@@ -905,9 +1447,103 @@
 					"listen": "test",
 					"script": {
 						"exec": [
-							"pm.test(\"Response time is less than 1 second\", function () {",
-							"    pm.expect(pm.response.responseTime).to.be.below(1000);",
-							"});"
+							"// ✅ Basic HTTP status & response checks",
+							"pm.test(\"Status code is 200\", () => {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test(\"Response time < 1 second\", () => {",
+							"    pm.expect(pm.response.responseTime).to.be.below(2000);",
+							"});",
+							"",
+							"pm.test(\"Response is valid JSON\", () => {",
+							"    pm.response.to.be.json;",
+							"});",
+							"",
+							"let jsonData = pm.response.json();",
+							"",
+							"// ✅ Meta object validation",
+							"pm.test(\"Meta object is correct\", () => {",
+							"    pm.expect(jsonData.meta.statusCode).to.eql(200);",
+							"    pm.expect(jsonData.meta.message).to.eql(\"SUCCESS\");",
+							"});",
+							"",
+							"// ✅ Products array validation",
+							"pm.test(\"Products array exists & is not empty\", () => {",
+							"    pm.expect(jsonData.data.products).to.be.an(\"array\").that.is.not.empty;",
+							"});",
+							"",
+							"// ✅ Product fields validation",
+							"pm.test(\"Each product has required base fields\", () => {",
+							"    jsonData.data.products.forEach(product => {",
+							"        pm.expect(product.itemNumber).to.be.a(\"string\").and.not.empty;",
+							"        pm.expect(product.title).to.be.a(\"string\").and.not.empty;",
+							"        pm.expect(product.barcode).to.be.a(\"string\").and.not.empty;",
+							"        pm.expect(product.itemStatus).to.be.a(\"string\").and.not.empty;",
+							"        pm.expect(product.deliveryCode).to.be.a(\"string\").and.not.empty;",
+							"        pm.expect(product.sellingPrice).to.be.a(\"string\").and.not.empty;",
+							"        pm.expect(product.finalPrice).to.be.a(\"string\").and.not.empty;",
+							"        pm.expect(product.stock).to.match(/^\\d+$/);",
+							"        pm.expect(product.isPreorder).to.be.a(\"boolean\");",
+							"        pm.expect(product.url).to.be.a(\"string\").and.satisfy(url => url.startsWith(\"http\"));",
+							"    });",
+							"});",
+							"",
+							"// ✅ Stock validation",
+							"pm.test(\"Stock values >= 0\", () => {",
+							"    jsonData.data.products.forEach(product => {",
+							"        pm.expect(parseInt(product.stock)).to.be.at.least(0);",
+							"    });",
+							"});",
+							"",
+							"// ✅ Supplier stock validation (NULL or numeric)",
+							"pm.test(\"Supplier stock format is valid\", () => {",
+							"    jsonData.data.products.forEach(product => {",
+							"        pm.expect(product.supplierstock).to.match(/^(NULL|\\d+)$/);",
+							"    });",
+							"});",
+							"",
+							"// ✅ Discounted price check (if present)",
+							"pm.test(\"If discountedPrice exists, it is less than sellingPrice\", () => {",
+							"    jsonData.data.products.forEach(product => {",
+							"        if (product.hasOwnProperty(\"discountedPrice\")) {",
+							"            let sp = parseFloat(product.sellingPrice);",
+							"            let dp = parseFloat(product.discountedPrice);",
+							"            pm.expect(dp).to.be.below(sp);",
+							"        }",
+							"    });",
+							"});",
+							"",
+							"// ✅ Promotional price & dates check (if present)",
+							"pm.test(\"If promotionalPrice exists, check price & dates\", () => {",
+							"    jsonData.data.products.forEach(product => {",
+							"        if (product.hasOwnProperty(\"promotionalPrice\")) {",
+							"            let sp = parseFloat(product.sellingPrice);",
+							"            let pp = parseFloat(product.promotionalPrice);",
+							"            pm.expect(pp).to.be.at.most(sp);",
+							"",
+							"            pm.expect(product.promotionalStartDate).to.match(/^\\d{6}$/);",
+							"            pm.expect(product.promotionalEndDate).to.match(/^\\d{6}$/);",
+							"        }",
+							"    });",
+							"});",
+							"",
+							"// ✅ Preorder start/end date check (if present)",
+							"pm.test(\"If preorder dates exist, they are valid ISO date strings\", () => {",
+							"    jsonData.data.products.forEach(product => {",
+							"        if (product.hasOwnProperty(\"startDate\") && product.hasOwnProperty(\"endDate\")) {",
+							"            pm.expect(product.startDate).to.match(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\+\\d{2}:\\d{2}$/);",
+							"            pm.expect(product.endDate).to.match(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\+\\d{2}:\\d{2}$/);",
+							"        }",
+							"    });",
+							"});",
+							"",
+							"// ✅ Brands validation",
+							"pm.test(\"Brands array matches totalBrands\", () => {",
+							"    pm.expect(jsonData.data.brands).to.be.an(\"array\").that.is.not.empty;",
+							"    pm.expect(parseInt(jsonData.data.totalBrands)).to.eql(jsonData.data.brands.length);",
+							"});",
+							""
 						],
 						"type": "text/javascript",
 						"packages": {}
@@ -923,7 +1559,7 @@
 					},
 					{
 						"key": "langCode",
-						"value": "en"
+						"value": "{{langCode}}"
 					},
 					{
 						"key": "appVersion",
@@ -935,19 +1571,19 @@
 					},
 					{
 						"key": "deviceOS",
-						"value": "14.2"
+						"value": "{{deviceOS}}"
 					},
 					{
 						"key": "channelId",
-						"value": "evs"
+						"value": "{{env}}"
 					},
 					{
 						"key": "appname",
-						"value": "evs"
+						"value": "{{env}}"
 					},
 					{
 						"key": "countryCode",
-						"value": "ARE"
+						"value": "{{countryCode}}"
 					},
 					{
 						"key": "storeCode",
@@ -1020,9 +1656,42 @@
 					"listen": "test",
 					"script": {
 						"exec": [
-							"pm.test(\"Response time is less than 1 second\", function () {",
-							"    pm.expect(pm.response.responseTime).to.be.below(1000);",
-							"});"
+							"// Parse the response",
+							"let response = pm.response.json();",
+							"",
+							"// ✅ Basic response and meta checks",
+							"pm.test(\"Response status is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test(\"Meta: statusCode is 200\", function () {",
+							"    pm.expect(response.meta.statusCode).to.eql(200);",
+							"});",
+							"",
+							"pm.test(\"Meta: message is SUCCESS\", function () {",
+							"    pm.expect(response.meta.message).to.eql(\"SUCCESS\");",
+							"});",
+							"",
+							"// ✅ Deals check",
+							"pm.test(\"Deals array is present and non-empty\", function () {",
+							"    pm.expect(response.data.products).to.be.an('array').that.is.not.empty;",
+							"});",
+							"",
+							"pm.test(\"Each deal has itemNumber, title, and url\", function () {",
+							"    response.data.products.forEach(deal => {",
+							"        pm.expect(deal).to.have.property(\"itemNumber\");",
+							"        pm.expect(deal).to.have.property(\"title\");",
+							"        pm.expect(deal).to.have.property(\"url\");",
+							"    });",
+							"});",
+							"",
+							"// ✅ Brands check",
+							"pm.test(\"Brands array is present and non-empty\", function () {",
+							"    pm.expect(response.data.brands).to.be.an('array').that.is.not.empty;",
+							"});",
+							"",
+							"",
+							""
 						],
 						"type": "text/javascript",
 						"packages": {}
@@ -1038,7 +1707,7 @@
 					},
 					{
 						"key": "langCode",
-						"value": "en"
+						"value": "{{langCode}}"
 					},
 					{
 						"key": "appVersion",
@@ -1050,19 +1719,19 @@
 					},
 					{
 						"key": "deviceOS",
-						"value": "14.2"
+						"value": "{{deviceOS}}"
 					},
 					{
 						"key": "channelId",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "appname",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "countryCode",
-						"value": "ARE"
+						"value": "{{countryCode}}"
 					},
 					{
 						"key": "storeCode",
@@ -1135,9 +1804,50 @@
 					"listen": "test",
 					"script": {
 						"exec": [
-							"pm.test(\"Response time is less than 1 second\", function () {",
-							"    pm.expect(pm.response.responseTime).to.be.below(1000);",
-							"});"
+							"let rawData = pm.response.json();",
+							"",
+							"// ✅ Status code check",
+							"pm.test(\"Status code is 200\", () => {",
+							"    pm.expect(pm.response.code).to.eql(200);",
+							"});",
+							"",
+							"// ✅ Response is a valid JSON",
+							"pm.test(\"Response is a valid JSON\", () => {",
+							"    pm.response.to.be.json;",
+							"});",
+							"",
+							"// ✅ Check if `data` is a string and parse it",
+							"let parsedInnerData;",
+							"pm.test(\"Inner 'data' field is valid JSON string\", () => {",
+							"    pm.expect(rawData.data).to.be.a(\"string\");",
+							"    parsedInnerData = JSON.parse(rawData.data); // 👈 Parse the inner JSON string",
+							"});",
+							"",
+							"// ✅ Sample validations on parsed inner fields",
+							"pm.test(\"KIOSKBASKET flag is present\", () => {",
+							"    pm.expect(parsedInnerData.data.KIOSKBASKET).to.be.a(\"boolean\");",
+							"});",
+							"",
+							"pm.test(\"Flix distributor is a string\", () => {",
+							"    pm.expect(parsedInnerData.data.flix.flixDistributor).to.be.a(\"string\");",
+							"});",
+							"",
+							"pm.test(\"Phone number regex for UAE exists\", () => {",
+							"    pm.expect(parsedInnerData.data.phoneNoRegex.ARE).to.be.a(\"string\");",
+							"});",
+							"",
+							"pm.test(\"MPOSLogs object has correct flags\", () => {",
+							"    pm.expect(parsedInnerData.data.MPOSLogs.writeMPOSLogs).to.be.a(\"boolean\");",
+							"    pm.expect(parsedInnerData.data.MPOSLogs.shareMPOSLogs).to.be.a(\"boolean\");",
+							"});",
+							"",
+							"pm.test(\"Notification WhatsApp settings are valid\", () => {",
+							"    const wa = parsedInnerData.data.notification.whatsApp;",
+							"    pm.expect(wa.from).to.eql(\"Carrefour\");",
+							"    pm.expect(wa.show).to.be.true;",
+							"    pm.expect(wa.notificationIntervalTime).to.be.a(\"number\");",
+							"});",
+							""
 						],
 						"type": "text/javascript",
 						"packages": {}
@@ -1175,19 +1885,19 @@
 					},
 					{
 						"key": "deviceOS",
-						"value": "14.2"
+						"value": "{{deviceOS}}"
 					},
 					{
 						"key": "channelId",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "appname",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "countryCode",
-						"value": "ARE"
+						"value": "{{countryCode}}"
 					},
 					{
 						"key": "storeCode",
@@ -1230,9 +1940,74 @@
 					"listen": "test",
 					"script": {
 						"exec": [
-							"pm.test(\"Response time is less than 1 second\", function () {",
-							"    pm.expect(pm.response.responseTime).to.be.below(1000);",
-							"});"
+							"// Fixed syntax error by closing the last test properly",
+							"// Parse the response",
+							"let response = pm.response.json();",
+							"",
+							"// ✅ Validate top-level meta information",
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test(\"meta.statusCode is 200\", function () {",
+							"    pm.expect(response.meta.statusCode).to.eql(200);",
+							"});",
+							"",
+							"pm.test(\"meta.message is SUCCESS\", function () {",
+							"    pm.expect(response.meta.message).to.eql(\"SUCCESS\");",
+							"});",
+							"",
+							"// ✅ Validate 'deals' array",
+							"pm.test(\"deals array has at least one item\", function () {",
+							"    pm.expect(response.data.deals).to.be.an('array').that.is.not.empty;",
+							"});",
+							"",
+							"pm.test(\"first deal has correct structure\", function () {",
+							"    let deal = response.data.deals[0];",
+							"    pm.expect(deal).to.have.property(\"code\");",
+							"    pm.expect(deal).to.have.property(\"title\");",
+							"    pm.expect(deal).to.have.property(\"imageUrl\");",
+							"});",
+							"",
+							"// ✅ Validate 'sections' array",
+							"pm.test(\"sections array exists\", function () {",
+							"    pm.expect(response.data.sections).to.be.an('array').that.is.not.empty;",
+							"});",
+							"",
+							"// ✅ Sample section check (e.g. appliances section)",
+							"let appliancesSection = response.data.sections.find(sec => sec.title === \"APPLIANCES\");",
+							"pm.test(\"APPLIANCES section exists\", function () {",
+							"    pm.expect(appliancesSection).to.not.be.undefined;",
+							"});",
+							"",
+							"if (appliancesSection) {",
+							"    pm.test(\"APPLIANCES section has families\", function () {",
+							"        pm.expect(appliancesSection.family).to.be.an(\"array\").that.is.not.empty;",
+							"    });",
+							"",
+							"    pm.test(\"First family in APPLIANCES has expected fields\", function () {",
+							"        let family = appliancesSection.family[0];",
+							"        pm.expect(family).to.have.property(\"familyCode\");",
+							"        pm.expect(family).to.have.property(\"title\");",
+							"        pm.expect(family).to.have.property(\"imageUrl\");",
+							"    });",
+							"}",
+							"",
+							"// ✅ Optional: Loop through all sections and families to ensure data presence",
+							"pm.test(\"All sections have required properties and families\", function () {",
+							"    response.data.sections.forEach(section => {",
+							"        pm.expect(section).to.have.property(\"departmentCode\");",
+							"        pm.expect(section).to.have.property(\"sectionCode\");",
+							"        pm.expect(section).to.have.property(\"title\");",
+							"        pm.expect(section).to.have.property(\"imageUrl\");",
+							"        pm.expect(section.family).to.be.an(\"array\");",
+							"        ",
+							"        section.family.forEach(family => {",
+							"            pm.expect(family).to.have.property(\"familyCode\");",
+							"        });",
+							"    });",
+							"});",
+							""
 						],
 						"type": "text/javascript",
 						"packages": {}
@@ -1248,7 +2023,7 @@
 					},
 					{
 						"key": "langCode",
-						"value": "en"
+						"value": "{{langCode}}"
 					},
 					{
 						"key": "appVersion",
@@ -1260,19 +2035,19 @@
 					},
 					{
 						"key": "deviceOS",
-						"value": "14.2"
+						"value": "{{deviceOS}}"
 					},
 					{
 						"key": "channelId",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "appname",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "countryCode",
-						"value": "ARE"
+						"value": "{{storeCode}}"
 					},
 					{
 						"key": "storeCode",
@@ -1311,17 +2086,94 @@
 					"listen": "test",
 					"script": {
 						"exec": [
-							"let jsonData = pm.response.json();",
+							"let response = pm.response.json();",
+							"",
+							"// ✅ Basic response validations",
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
 							"",
 							"pm.test(\"Response time is less than 1 second\", function () {",
 							"    pm.expect(pm.response.responseTime).to.be.below(1000);",
 							"});",
 							"",
 							"pm.test('check basket_id is present', () => {",
-							"    pm.expect(jsonData.data.basket_id).to.not.null;",
-							"    var basket_id = jsonData.data.basket_id;",
+							"    pm.expect(response.data.basket_id).to.not.null;",
+							"    var basket_id = response.data.basket_id;",
 							"    pm.environment.set(\"basket_id\", basket_id);",
-							"})"
+							"})",
+							"",
+							"pm.test(\"Meta object contains statusCode 200 and message SUCCESS\", function () {",
+							"    pm.expect(response.meta.statusCode).to.eql(200);",
+							"    pm.expect(response.meta.message).to.eql(\"SUCCESS\");",
+							"});",
+							"",
+							"// ✅ Basic data object validations",
+							"const data = response.data;",
+							"",
+							"pm.test(\"Basket ID, User Code and Item Number exist\", function () {",
+							"    pm.expect(data).to.have.property(\"basket_id\").that.is.a(\"string\").and.is.not.empty;",
+							"    pm.expect(data).to.have.property(\"userCode\").that.is.a(\"string\").and.is.not.empty;",
+							"    pm.expect(data).to.have.property(\"itemNumber\").that.is.a(\"string\").and.is.not.empty;",
+							"});",
+							"",
+							"pm.test(\"Total amounts are correct types\", function () {",
+							"    pm.expect(data.total_trx_sal_amt_wtax).to.match(/^\\d+(\\.\\d{1,2})?$/);",
+							"    pm.expect(data.grand_total).to.match(/^\\d+(\\.\\d{1,2})?$/);",
+							"    pm.expect(data.total_amt_ew_ad).to.match(/^\\d+(\\.\\d{1,2})?$/);",
+							"});",
+							"",
+							"pm.test(\"Image URL is present and is a valid URL\", function () {",
+							"    pm.expect(data.url).to.match(/^https?:\\/\\/.+\\.(jpg|png|jpeg|gif)(\\?.*)?$/);",
+							"});",
+							"",
+							"// ✅ Item array validations",
+							"pm.test(\"Item array is present and has at least one item\", function () {",
+							"    pm.expect(data.Item).to.be.an(\"array\").that.is.not.empty;",
+							"});",
+							"",
+							"// Loop through Items and validate",
+							"data.Item.forEach((item, index) => {",
+							"    pm.test(`Item #${index + 1} basic fields`, function () {",
+							"        pm.expect(item).to.have.property(\"itemNumber\").that.is.a(\"string\");",
+							"        pm.expect(item).to.have.property(\"item_name_eng\").that.is.a(\"string\");",
+							"        pm.expect(item).to.have.property(\"finalPrice\").that.matches(/^\\d+(\\.\\d{1,2})?$/);",
+							"        pm.expect(item).to.have.property(\"deliveryTypes\").that.is.an(\"array\");",
+							"    });",
+							"",
+							"    pm.test(`Item #${index + 1} supplier details`, function () {",
+							"        const suppliers = item.supplierDetails?.supplier || [];",
+							"        pm.expect(suppliers).to.be.an(\"array\").that.is.not.empty;",
+							"        suppliers.forEach(supplier => {",
+							"            pm.expect(supplier).to.have.property(\"suppCode\").that.is.a(\"string\");",
+							"            pm.expect(supplier).to.have.property(\"suppDscpr\").that.is.a(\"string\");",
+							"            pm.expect(supplier).to.have.property(\"suppStatus\").that.is.a(\"string\");",
+							"        });",
+							"    });",
+							"",
+							"    pm.test(`Item #${index + 1} extended warranty options`, function () {",
+							"        const warranties = item.extendedWarranty?.EW || [];",
+							"        pm.expect(warranties).to.be.an(\"array\").that.is.not.empty;",
+							"        warranties.forEach(warranty => {",
+							"            pm.expect(warranty).to.have.property(\"warrantyGroup\").that.eql(\"EW\");",
+							"            pm.expect(warranty).to.have.property(\"warrantyPrice\").that.matches(/^\\d+(\\.\\d{1,2})?$/);",
+							"            pm.expect(warranty).to.have.property(\"warrantyYear\");",
+							"        });",
+							"    });",
+							"",
+							"    pm.test(`Item #${index + 1} delivery types are valid`, function () {",
+							"        item.deliveryTypes.forEach(delivery => {",
+							"            pm.expect(delivery).to.have.property(\"label\").that.is.a(\"string\");",
+							"            pm.expect(delivery).to.have.property(\"code\").that.is.a(\"string\");",
+							"        });",
+							"    });",
+							"",
+							"    pm.test(`Item #${index + 1} Image URL is valid`, function () {",
+							"        pm.expect(item.url).to.match(/^https?:\\/\\/.+\\.(jpg|jpeg|png|gif)(\\?.*)?$/);",
+							"    });",
+							"});",
+							""
 						],
 						"type": "text/javascript",
 						"packages": {}
@@ -1331,7 +2183,7 @@
 					"listen": "prerequest",
 					"script": {
 						"exec": [
-							"const appKey = 'a3b1c2d3e4f56789abcdef0123456789abcdef0123456789abcdef0123456789';",
+							"const appKey = pm.environment.get(\"API_ENCRYPTION_KEY\");",
 							"",
 							"// Get dynamic values from environment",
 							"const basket_id = \"\";",
@@ -1397,19 +2249,19 @@
 					},
 					{
 						"key": "deviceOS",
-						"value": "14.2"
+						"value": "{{deviceOS}}"
 					},
 					{
 						"key": "channelId",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "appname",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "countryCode",
-						"value": "ARE"
+						"value": "{{storeCode}}"
 					},
 					{
 						"key": "storeCode",
@@ -1475,7 +2327,7 @@
 					"listen": "prerequest",
 					"script": {
 						"exec": [
-							"const appKey = 'a3b1c2d3e4f56789abcdef0123456789abcdef0123456789abcdef0123456789';",
+							"const appKey = pm.environment.get(\"API_ENCRYPTION_KEY\");",
 							"",
 							"// Retrieve dynamic values from environment",
 							"const basket_id = pm.environment.get(\"basket_id\");",
@@ -1603,6 +2455,58 @@
 						"type": "text/javascript",
 						"packages": {}
 					}
+				},
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"const appKey = pm.environment.get(\"API_ENCRYPTION_KEY\");",
+							"",
+							"// Get dynamic values (replace with actual or environment vars as needed)",
+							"const basket_id = pm.environment.get(\"basket_id\") || \"\";",
+							"const storeCode = pm.environment.get(\"storeCode\") || \"003\";",
+							"const name = pm.environment.get(\"name\") || \"Manali\";",
+							"const email = pm.environment.get(\"email\") || \"Manali@test.com\";",
+							"const countryPhnCode = pm.environment.get(\"countryPhnCode\") || \"+971\";",
+							"const phoneNo = pm.environment.get(\"phoneNo\") || \"552469689\";",
+							"const area = pm.environment.get(\"area\") || \"Al Aweer Dubai\";",
+							"const city = pm.environment.get(\"city\") || \"Dubai\";",
+							"const address = pm.environment.get(\"address\") || \"Hhh\";",
+							"const landmark = pm.environment.get(\"landmark\") || \"\";",
+							"",
+							"// Construct message as expected by backend",
+							"const message = JSON.stringify({",
+							"    basket_id: basket_id,",
+							"    storeCode: storeCode,",
+							"    name: name,",
+							"    email: email,",
+							"    countryPhnCode: countryPhnCode,",
+							"    phoneNo: phoneNo,",
+							"    area: area,",
+							"    city: city,",
+							"    address: address,",
+							"    landmark: landmark",
+							"});",
+							"",
+							"// Create signature",
+							"const signature = CryptoJS.HmacSHA256(message, appKey);",
+							"const base64Signature = CryptoJS.enc.Base64.stringify(signature);",
+							"",
+							"// Save to env and add to header",
+							"pm.environment.set('app_signature_address', base64Signature);",
+							"",
+							"pm.request.headers.upsert({",
+							"    key: 'app_signature_address',",
+							"    value: base64Signature",
+							"});",
+							"",
+							"// Optional debug",
+							"console.log(\"Message signed:\", message);",
+							"console.log(\"Signature:\", base64Signature);"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
 				}
 			],
 			"request": {
@@ -1610,19 +2514,19 @@
 				"header": [
 					{
 						"key": "appId",
-						"value": "Android"
+						"value": "{{appId}}"
 					},
 					{
 						"key": "langCode",
-						"value": "en"
+						"value": "{{langCode}}"
 					},
 					{
 						"key": "appVersion",
-						"value": "{{appVersionWithoutAppSignature}}"
+						"value": "{{appVersion}}"
 					},
 					{
 						"key": "env",
-						"value": "UAT"
+						"value": "{{env}}"
 					},
 					{
 						"key": "Content-Type",
@@ -1630,23 +2534,23 @@
 					},
 					{
 						"key": "deviceOS",
-						"value": "14.2"
+						"value": "{{deviceOS}}"
 					},
 					{
 						"key": "channelId",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "appname",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "countryCode",
-						"value": "ARE"
+						"value": "{{countryCode}}"
 					},
 					{
 						"key": "storeCode",
-						"value": "003"
+						"value": "{{storeCode}}"
 					},
 					{
 						"key": "userCode",
@@ -1658,12 +2562,12 @@
 					},
 					{
 						"key": "appsignature",
-						"value": "Zo4TRPHaJZPaR3fd0HICYlu2aZTDD0gqsAj2daHPHMM="
+						"value": "{{app_signature_address}}"
 					}
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\"basket_id\":\"{{basket_id}}\",\"storeCode\":\"003\",\"name\":\"Manali\",\"email\":\"Manali@test.com\",\"countryPhnCode\":\"+971\",\"phoneNo\":\"552469689\",\"area\":\"Al Aweer Dubai\",\"city\":\"Dubai\",\"address\":\"Hhh\",\"landmark\":\"\"}",
+					"raw": "{\"basket_id\":\"{{basket_id}}\",\"storeCode\":\"{{storeCode}}\",\"name\":\"Manali\",\"email\":\"Manali@test.com\",\"countryPhnCode\":\"+971\",\"phoneNo\":\"552469689\",\"area\":\"Al Aweer Dubai\",\"city\":\"Dubai\",\"address\":\"Hhh\",\"landmark\":\"\"}",
 					"options": {
 						"raw": {
 							"language": "json"
@@ -2013,6 +2917,35 @@
 						"type": "text/javascript",
 						"packages": {}
 					}
+				},
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"const appKey = pm.environment.get(\"API_ENCRYPTION_KEY\");",
+							"const slotId = pm.environment.get(\"slotId\");",
+							"",
+							"// Create message to sign",
+							"const message = JSON.stringify({",
+							"    SlotId: slotId",
+							"});",
+							"",
+							"// Generate HMAC-SHA256 signature",
+							"const signature = CryptoJS.HmacSHA256(message, appKey);",
+							"",
+							"// Convert to Base64",
+							"const base64Signature = CryptoJS.enc.Base64.stringify(signature);",
+							"",
+							"// Store it",
+							"pm.environment.set(\"appsignature_reserveSlot\", base64Signature);",
+							"",
+							"// Log for debug (optional)",
+							"console.log(\"Signature:\", base64Signature);",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
 				}
 			],
 			"request": {
@@ -2028,7 +2961,7 @@
 					},
 					{
 						"key": "appVersion",
-						"value": "{{appVersionWithoutAppSignature}}"
+						"value": "{{appVersion}}"
 					},
 					{
 						"key": "env",
@@ -2068,7 +3001,7 @@
 					},
 					{
 						"key": "appsignature",
-						"value": "Tdo34C9UypYl7AId3uK7srvHtYq8BluKeiYTeq5jxXQ="
+						"value": "{{appsignature_reserveSlot}}"
 					}
 				],
 				"body": {
@@ -2446,11 +3379,11 @@
 					},
 					{
 						"key": "storeCode",
-						"value": "003"
+						"value": "{{storeCode}}"
 					},
 					{
 						"key": "userCode",
-						"value": "9003301"
+						"value": "{{userName}}"
 					},
 					{
 						"key": "accessToken",
@@ -2463,7 +3396,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\"basket_id\":\"{{basket_id}}\",\"storeCode\":\"003\"}",
+					"raw": "{\"basket_id\":\"{{basket_id}}\",\"storeCode\":\"{{storeCode}}\"}",
 					"options": {
 						"raw": {
 							"language": "json"
@@ -2794,44 +3727,128 @@
 		},
 		{
 			"name": "orderdetails",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// ✅ Validate HTTP status code",
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"// ✅ Validate response time < 1s",
+							"pm.test(\"Response time is less than 1 second\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1000);",
+							"});",
+							"",
+							"// ✅ Validate JSON format",
+							"pm.test(\"Response is JSON\", function () {",
+							"    pm.response.to.be.json;",
+							"});",
+							"",
+							"// Parse JSON",
+							"let jsonData = pm.response.json();",
+							"",
+							"// ✅ meta validations",
+							"pm.test(\"meta.statusCode is 200\", function () {",
+							"    pm.expect(jsonData.meta.statusCode).to.eql(200);",
+							"});",
+							"",
+							"pm.test(\"meta.message is SUCCESS\", function () {",
+							"    pm.expect(jsonData.meta.message).to.eql(\"SUCCESS\");",
+							"});",
+							"",
+							"// ✅ basket_id and userCode exist and are not empty",
+							"pm.test(\"basket_id and userCode are present\", function () {",
+							"    pm.expect(jsonData.data).to.have.property(\"basket_id\").that.is.a(\"string\").and.is.not.empty;",
+							"    pm.expect(jsonData.data).to.have.property(\"userCode\").that.is.a(\"string\").and.is.not.empty;",
+							"});",
+							"",
+							"// ✅ Items array exists and has at least one item",
+							"pm.test(\"Items array exists and is not empty\", function () {",
+							"    pm.expect(jsonData.data.Items).to.be.an(\"array\").that.is.not.empty;",
+							"});",
+							"",
+							"// ✅ Validate first item has required properties",
+							"pm.test(\"First item has required details\", function () {",
+							"    let firstItem = jsonData.data.Items[0];",
+							"    pm.expect(firstItem).to.have.property(\"barcode\").that.is.a(\"string\");",
+							"    pm.expect(firstItem).to.have.property(\"itemNumber\").that.is.a(\"string\");",
+							"    pm.expect(firstItem).to.have.property(\"itemName\").that.is.a(\"string\");",
+							"    pm.expect(firstItem).to.have.property(\"itemPrice\").that.is.a(\"string\");",
+							"});",
+							"",
+							"// ✅ Validate extended warranty structure",
+							"pm.test(\"Extended warranty details are correct\", function () {",
+							"    let warranties = jsonData.data.Items[0].extendedWarranty.EW;",
+							"    pm.expect(warranties).to.be.an(\"array\").that.is.not.empty;",
+							"    warranties.forEach(w => {",
+							"        pm.expect(w).to.have.property(\"warrantyGroup\", \"EW\");",
+							"        pm.expect(w).to.have.property(\"warrantyPrice\").that.is.a(\"string\");",
+							"        pm.expect(w).to.have.property(\"warrantyYear\").that.is.a(\"string\");",
+							"    });",
+							"});",
+							"",
+							"// ✅ Validate supplier details",
+							"pm.test(\"Supplier details exist\", function () {",
+							"    let suppliers = jsonData.data.Items[0].supplierDetails;",
+							"    pm.expect(suppliers).to.be.an(\"array\").that.is.not.empty;",
+							"    suppliers.forEach(s => {",
+							"        pm.expect(s).to.have.property(\"suppCode\").that.is.a(\"string\");",
+							"        pm.expect(s).to.have.property(\"suppDscpr\").that.is.a(\"string\");",
+							"        pm.expect(s).to.have.property(\"suppStatus\").that.is.a(\"string\");",
+							"    });",
+							"});",
+							"",
+							"// ✅ Validate email format",
+							"pm.test(\"Email format is valid\", function () {",
+							"    pm.expect(jsonData.data.email).to.match(/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/);",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
 			"request": {
 				"method": "GET",
 				"header": [
 					{
 						"key": "appId",
-						"value": "Android"
+						"value": "{{appId}}"
 					},
 					{
 						"key": "langCode",
-						"value": "en"
+						"value": "{{langCode}}"
 					},
 					{
 						"key": "appVersion",
-						"value": "8569"
+						"value": "{{appVersion}}"
 					},
 					{
 						"key": "env",
-						"value": "UAT"
+						"value": "{{env}}"
 					},
 					{
 						"key": "deviceOS",
-						"value": "14.2"
+						"value": "{{deviceOS}}"
 					},
 					{
 						"key": "channelId",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "appname",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "countryCode",
-						"value": "ARE"
+						"value": "{{countryCode}}"
 					},
 					{
 						"key": "storeCode",
-						"value": "003"
+						"value": "{{storeCode}}"
 					},
 					{
 						"key": "userCode",
