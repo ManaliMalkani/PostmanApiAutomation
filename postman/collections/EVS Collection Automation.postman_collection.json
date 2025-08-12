@@ -2372,11 +2372,11 @@
 					},
 					{
 						"key": "langCode",
-						"value": "en"
+						"value": "{{langCode}}"
 					},
 					{
 						"key": "appVersion",
-						"value": "{{appVersionWithoutAppSignature}}"
+						"value": "{{appVersion}}"
 					},
 					{
 						"key": "env",
@@ -2388,19 +2388,19 @@
 					},
 					{
 						"key": "deviceOS",
-						"value": "14.2"
+						"value": "{{deviceOS}}"
 					},
 					{
 						"key": "channelId",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "appname",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "countryCode",
-						"value": "ARE"
+						"value": "{{countryCode}}"
 					},
 					{
 						"key": "storeCode",
@@ -2450,6 +2450,61 @@
 						"exec": [
 							"pm.test(\"Response time is less than 1 second\", function () {",
 							"    pm.expect(pm.response.responseTime).to.be.below(1000);",
+							"});",
+							"",
+							"// Parse the JSON response",
+							"let response = pm.response.json();",
+							"",
+							"// ✅ Validate HTTP status",
+							"pm.test(\"HTTP status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"// ✅ Validate meta object",
+							"pm.test(\"Meta statusCode is 200\", function () {",
+							"    pm.expect(response.meta.statusCode).to.eql(200);",
+							"});",
+							"",
+							"pm.test(\"Meta message is SUCCESS\", function () {",
+							"    pm.expect(response.meta.message).to.eql(\"SUCCESS\");",
+							"});",
+							"",
+							"// ✅ Validate data object exists",
+							"pm.test(\"Data object exists\", function () {",
+							"    pm.expect(response.data).to.be.an(\"object\");",
+							"});",
+							"",
+							"// ✅ Validate individual fields",
+							"pm.test(\"Name is correct\", function () {",
+							"    pm.expect(response.data.name).to.eql(\"Manali\");",
+							"});",
+							"",
+							"pm.test(\"Email is correct\", function () {",
+							"    pm.expect(response.data.email).to.eql(\"Manali@test.com\");",
+							"});",
+							"",
+							"pm.test(\"Country phone code is correct\", function () {",
+							"    pm.expect(response.data.countryPhnCode).to.eql(\"+971\");",
+							"});",
+							"",
+							"pm.test(\"Phone number is correct\", function () {",
+							"    pm.expect(response.data.phoneNo).to.eql(\"552469689\");",
+							"});",
+							"",
+							"pm.test(\"City is correct\", function () {",
+							"    pm.expect(response.data.city).to.eql(\"Dubai\");",
+							"});",
+							"",
+							"pm.test(\"Area is correct\", function () {",
+							"    pm.expect(response.data.area).to.eql(\"Al Aweer Dubai\");",
+							"});",
+							"",
+							"pm.test(\"Address is correct\", function () {",
+							"    pm.expect(response.data.address).to.eql(\"Hhh\");",
+							"});",
+							"",
+							"pm.test(\"Landmark is empty\", function () {",
+							"    pm.expect(response.data.landmark).to.eql(\"\");",
 							"});"
 						],
 						"type": "text/javascript",
@@ -2656,7 +2711,7 @@
 					},
 					{
 						"key": "appsignature",
-						"value": "rIX98xpB+yZF5WFQQr7Pa53kMXAaaI4VBFObnqG5Plw="
+						"value": "{{app_signature}}"
 					}
 				],
 				"url": {

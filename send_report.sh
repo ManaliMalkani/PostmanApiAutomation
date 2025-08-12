@@ -38,7 +38,7 @@ echo "♻️ Cleaning old reports..."
 find "/Users/mamalkani/Library/CloudStorage/OneDrive-MAFRetail/API Test reports/Evs Daily Reports" -type d -mtime +2 -exec rm -rf {} +
 
 # ✅ Step 1: Run Newman with htmlextra + JSON
-/Users/mamalkani/.nvm/versions/node/v24.4.0/bin/npx newman run "$COLLECTION_PATH" -e "$ENV_PATH" \
+newman run "$COLLECTION_PATH" -e "$ENV_PATH" \
   --reporters cli,json,htmlextra \
   --reporter-json-export "$SUMMARY_JSON" \
   --reporter-htmlextra-export "$REPORT_HTML"
