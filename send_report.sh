@@ -13,7 +13,7 @@ TODAY=$(date +"%Y-%m-%d | %I:%M %p")
 DATE_FOLDER=$(date +"%Y-%m-%d_%H-%M")
 
 # ✅ Clone or pull latest Bitbucket repo
-REPO_DIR="d"
+REPO_DIR="/tmp/instore-api-automation"
 if [ -d "$REPO_DIR" ]; then
   echo "📢 Repo exists, pulling latest changes..."
   git -C "$REPO_DIR" pull
