@@ -2192,7 +2192,6 @@
 					"script": {
 						"exec": [
 							"const appKey = pm.environment.get(\"API_ENCRYPTION_KEY\");",
-							"",
 							"// Get dynamic values from environment",
 							"const basket_id = \"\";",
 							"const barcode = pm.environment.get(\"barcode\");",
