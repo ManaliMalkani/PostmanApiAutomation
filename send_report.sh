@@ -13,7 +13,7 @@ TODAY=$(date +"%Y-%m-%d | %I:%M %p")
 DATE_FOLDER=$(date +"%Y-%m-%d_%H-%M")
 
 # ✅ Clone or pull latest Bitbucket repo
-REPO_DIR="/tmp/instore-api-automation"
+REPO_DIR="d"
 if [ -d "$REPO_DIR" ]; then
   echo "📢 Repo exists, pulling latest changes..."
   git -C "$REPO_DIR" pull
@@ -98,7 +98,7 @@ EOF
 JSON_PAYLOAD=$(jq -n \
   --arg subject "EVS | Daily API Summary | $TODAY" \
   --arg to "ssrivastav@mafcarrefour.com" \
-  --arg from "ssrivastav@mafcarrefour.com" \
+  --arg from "mamalkani@mafcarrefour.com" \
   --arg cc "mamalkani@mafcarrefour.com" \
   --arg body "$EMAIL_BODY" \
   '{subject: $subject, toMailId: $to, fromMailId: $from, CC: $cc, body: $body}')
