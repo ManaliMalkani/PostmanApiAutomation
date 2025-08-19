@@ -4,7 +4,7 @@
 		"name": "EVS Collection Automation",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
 		"_exporter_id": "13196080",
-		"_collection_link": "https://orange-space-189253.postman.co/workspace/EVS~8cd58d99-62e0-401f-8816-fd498a89eb1c/collection/13196080-aa93cd24-d476-40cd-aa20-4c07c7f6bc4d?action=share&creator=13196080&source=collection_link"
+		"_collection_link": "https://orange-space-189253.postman.co/workspace/EVS~8cd58d99-62e0-401f-8816-fd498a89eb1c/collection/13196080-aa93cd24-d476-40cd-aa20-4c07c7f6bc4d?action=share&source=collection_link&creator=13196080"
 	},
 	"item": [
 		{
@@ -3296,6 +3296,49 @@
 		},
 		{
 			"name": "getmember",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"let jsonData = pm.response.json();",
+							"",
+							"// ✅ Check meta object",
+							"pm.test(\"Meta statusCode is 200\", function () {",
+							"    pm.expect(jsonData.meta.statusCode).to.eql(200);",
+							"});",
+							"",
+							"pm.test(\"Meta message is SUCCESS\", function () {",
+							"    pm.expect(jsonData.meta.message).to.eql(\"SUCCESS\");",
+							"});",
+							"",
+							"pm.test(\"Response time is less than 1 second\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1000);",
+							"});",
+							"",
+							"// ✅ Validate first item in data array",
+							"pm.test(\"Verify user details\", function () {",
+							"    pm.expect(jsonData.data[0].email).to.eql(\"manalimalkani@gmail.com\");",
+							"    pm.expect(jsonData.data[0].name).to.eql(\"Yuliya test\");",
+							"    pm.expect(jsonData.data[0].loyalty).to.eql(\"9478400007451533\");",
+							"    pm.expect(jsonData.data[0].phNumber).to.eql(\"+971502838041\");",
+							"});",
+							"",
+							"// ✅ Check that lastUpdated is a valid date",
+							"pm.test(\"lastUpdated is a valid date\", function () {",
+							"    let date = new Date(jsonData.data[0].lastUpdated);",
+							"    pm.expect(date.toString()).not.eql(\"Invalid Date\");",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
 			"request": {
 				"method": "GET",
 				"header": [
@@ -3367,44 +3410,100 @@
 		},
 		{
 			"name": "getcustomeraddress",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"let jsonData = pm.response.json();",
+							"",
+							"pm.test(\"Response time is less than 1 second\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1200);",
+							"});",
+							"",
+							"// ✅ Validate meta",
+							"pm.test(\"Meta statusCode is 200\", function () {",
+							"    pm.expect(jsonData.meta.statusCode).to.eql(200);",
+							"});",
+							"",
+							"pm.test(\"Meta message is success\", function () {",
+							"    pm.expect(jsonData.meta.message.toLowerCase()).to.eql(\"success\");",
+							"});",
+							"",
+							"// ✅ Validate data.address is an array",
+							"pm.test(\"Address list is present and is array\", function () {",
+							"    pm.expect(jsonData.data).to.have.property(\"address\");",
+							"    pm.expect(jsonData.data.address).to.be.an(\"array\");",
+							"    pm.expect(jsonData.data.address.length).to.be.greaterThan(0);",
+							"});",
+							"",
+							"// ✅ Validate required fields in each address",
+							"jsonData.data.address.forEach((addr, index) => {",
+							"    pm.test(`Address #${index + 1} has required fields`, function () {",
+							"        pm.expect(addr).to.have.property(\"phone_number\");",
+							"        pm.expect(addr).to.have.property(\"street\");",
+							"        pm.expect(addr).to.have.property(\"state\");",
+							"        pm.expect(addr).to.have.property(\"country\");",
+							"        pm.expect(addr).to.have.property(\"city\");",
+							"",
+							"        // Optional but good check: if latitude/longitude exist, ensure they're not null",
+							"        if (addr.latitude !== undefined) {",
+							"            pm.expect(addr.latitude).to.be.a(\"string\");",
+							"        }",
+							"        if (addr.longitude !== undefined) {",
+							"            pm.expect(addr.longitude).to.be.a(\"string\");",
+							"        }",
+							"    });",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
 			"request": {
 				"method": "GET",
 				"header": [
 					{
 						"key": "appId",
-						"value": "Android"
+						"value": "{{appId}}"
 					},
 					{
 						"key": "langCode",
-						"value": "en"
+						"value": "{{langCode}}"
 					},
 					{
 						"key": "appVersion",
-						"value": "8563"
+						"value": "{{appVersion}}"
 					},
 					{
 						"key": "env",
-						"value": "UAT"
+						"value": "{{env}}"
 					},
 					{
 						"key": "deviceOS",
-						"value": "14.2"
+						"value": "{{deviceOS}}"
 					},
 					{
 						"key": "channelId",
-						"value": "evs"
+						"value": "{{channelId}}",
+						"description": "1"
 					},
 					{
 						"key": "appname",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "countryCode",
-						"value": "ARE"
+						"value": "{{countryCode}}"
 					},
 					{
 						"key": "storeCode",
-						"value": "003"
+						"value": "{{storeCode}}"
 					},
 					{
 						"key": "userCode",
@@ -3483,7 +3582,7 @@
 					},
 					{
 						"key": "userCode",
-						"value": "{{Url}}"
+						"value": "{{userName}}"
 					},
 					{
 						"key": "accessToken",
