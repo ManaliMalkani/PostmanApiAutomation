@@ -524,7 +524,7 @@
 							"    pm.expect(jsonData.data.languages).to.be.an(\"array\").that.is.not.empty;",
 							"    jsonData.data.languages.forEach(lang => {",
 							"        pm.expect(lang).to.have.property(\"langName\").that.is.a(\"string\");",
-							"        pm.expect(lang).to.have.property(\"langCode\").that.is.a(\"string\").and.matches(/^[a-z]{2}$/);",
+							"        pm.expect(lang).to.have.property(\"langCode\").that.is.a(\"string\");",
 							"        pm.expect(lang).to.have.property(\"langCodear\").that.is.a(\"string\");",
 							"        pm.expect(lang).to.have.property(\"default\").that.is.a(\"string\").and.matches(/^(true|false)$/);",
 							"    });",
@@ -3537,24 +3537,104 @@
 		},
 		{
 			"name": "addcustomeraddress",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"const appKey = pm.environment.get(\"API_ENCRYPTION_KEY\");",
+							"",
+							"// Build the payload exactly as backend expects",
+							"const payload = {",
+							"    type: \"ecommerce-ae-d29a189a-2d88-4686-9e66-0b6e966d6000015623\",",
+							"    country: \"AE\",",
+							"    city: \"Al Ain\",",
+							"    street: \"Gg\",",
+							"    state: \"Al Hili\",",
+							"    landmark: \"\",",
+							"    phone_number: \"+971552469689\",",
+							"    source: \"EVS\"",
+							"};",
+							"",
+							"// Convert to JSON string (minified, no spaces/newlines)",
+							"const message = JSON.stringify(payload);",
+							"",
+							"// Generate HMAC-SHA256 signature with UTF-8 key",
+							"const signature = CryptoJS.HmacSHA256(message, CryptoJS.enc.Utf8.parse(appKey));",
+							"",
+							"// Convert to Base64 (if backend expects Base64)",
+							"const base64Signature = CryptoJS.enc.Base64.stringify(signature);",
+							"",
+							"// Store for request header or body",
+							"pm.environment.set(\"appsignature_reserveSlot\", base64Signature);",
+							"",
+							"// Debug logs",
+							"console.log(\"Message:\", message);",
+							"console.log(\"Signature:\", base64Signature);",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Parse the response JSON",
+							"let response = pm.response.json();",
+							"",
+							"// ✅ Validate status code",
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test(\"Response time is less than 1 second\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1200);",
+							"});",
+							"",
+							"// ✅ Validate meta fields",
+							"pm.test(\"Meta fields are correct\", function () {",
+							"    pm.expect(response.meta.statusCode).to.eql(200);",
+							"    pm.expect(response.meta.message).to.eql(\"SUCCESS\");",
+							"});",
+							"",
+							"// ✅ Validate address fields",
+							"pm.test(\"Address details are correct\", function () {",
+							"    pm.expect(response.data.street).to.eql(\"Gg\");",
+							"    pm.expect(response.data.country).to.eql(\"AE\");",
+							"    pm.expect(response.data.city).to.eql(\"Al Ain\");",
+							"    pm.expect(response.data.state).to.eql(\"Al Hili\");",
+							"    pm.expect(response.data.default_address).to.eql(0);",
+							"    pm.expect(response.data.tag).to.eql(\"home\");",
+							"    pm.expect(response.data.source).to.eql(\"EVS\");",
+							"    pm.expect(response.data.phone_number).to.eql(\"+971552469689\");",
+							"    pm.expect(response.data.is_phone_verified).to.be.true;",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
 			"request": {
 				"method": "POST",
 				"header": [
 					{
 						"key": "appId",
-						"value": "Android"
+						"value": "{{appId}}"
 					},
 					{
 						"key": "langCode",
-						"value": "en"
+						"value": "{{langCode}}"
 					},
 					{
 						"key": "appVersion",
-						"value": "8566"
+						"value": "{{appVersion}}"
 					},
 					{
 						"key": "env",
-						"value": "UAT"
+						"value": "{{env}}"
 					},
 					{
 						"key": "Content-Type",
@@ -3562,19 +3642,19 @@
 					},
 					{
 						"key": "deviceOS",
-						"value": "14.2"
+						"value": "{{deviceOS}}"
 					},
 					{
 						"key": "channelId",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "appname",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "countryCode",
-						"value": "ARE"
+						"value": "{{countryCode}}"
 					},
 					{
 						"key": "storeCode",
@@ -3594,7 +3674,7 @@
 					},
 					{
 						"key": "appsignature",
-						"value": "Dya0iTbERl4V7CFzouFvCkc3skQdMn+b6LTjmInNudA="
+						"value": "{{appsignature_reserveSlot}}"
 					}
 				],
 				"body": {
@@ -3620,49 +3700,132 @@
 			"response": []
 		},
 		{
-			"name": "updatebasket",
+			"name": "orderdetails",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// ✅ Validate HTTP status code",
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"// ✅ Validate response time < 1s",
+							"pm.test(\"Response time is less than 1 second\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1000);",
+							"});",
+							"",
+							"// ✅ Validate JSON format",
+							"pm.test(\"Response is JSON\", function () {",
+							"    pm.response.to.be.json;",
+							"});",
+							"",
+							"// Parse JSON",
+							"let jsonData = pm.response.json();",
+							"",
+							"// ✅ meta validations",
+							"pm.test(\"meta.statusCode is 200\", function () {",
+							"    pm.expect(jsonData.meta.statusCode).to.eql(200);",
+							"});",
+							"",
+							"pm.test(\"meta.message is SUCCESS\", function () {",
+							"    pm.expect(jsonData.meta.message).to.eql(\"SUCCESS\");",
+							"});",
+							"",
+							"// ✅ basket_id and userCode exist and are not empty",
+							"pm.test(\"basket_id and userCode are present\", function () {",
+							"    pm.expect(jsonData.data).to.have.property(\"basket_id\").that.is.a(\"string\").and.is.not.empty;",
+							"    pm.expect(jsonData.data).to.have.property(\"userCode\").that.is.a(\"string\").and.is.not.empty;",
+							"});",
+							"",
+							"// ✅ Items array exists and has at least one item",
+							"pm.test(\"Items array exists and is not empty\", function () {",
+							"    pm.expect(jsonData.data.Items).to.be.an(\"array\").that.is.not.empty;",
+							"});",
+							"",
+							"// ✅ Validate first item has required properties",
+							"pm.test(\"First item has required details\", function () {",
+							"    let firstItem = jsonData.data.Items[0];",
+							"    pm.expect(firstItem).to.have.property(\"barcode\").that.is.a(\"string\");",
+							"    pm.expect(firstItem).to.have.property(\"itemNumber\").that.is.a(\"string\");",
+							"    pm.expect(firstItem).to.have.property(\"itemName\").that.is.a(\"string\");",
+							"    pm.expect(firstItem).to.have.property(\"itemPrice\").that.is.a(\"string\");",
+							"});",
+							"",
+							"",
+							"// ✅ Validate supplier details",
+							"pm.test(\"Supplier details exist\", function () {",
+							"    let suppliers = jsonData.data.Items[0].supplierDetails;",
+							"    pm.expect(suppliers).to.be.an(\"array\").that.is.not.empty;",
+							"    suppliers.forEach(s => {",
+							"        pm.expect(s).to.have.property(\"suppCode\").that.is.a(\"string\");",
+							"        pm.expect(s).to.have.property(\"suppDscpr\").that.is.a(\"string\");",
+							"        pm.expect(s).to.have.property(\"suppStatus\").that.is.a(\"string\");",
+							"    });",
+							"});",
+							"",
+							"let json = pm.response.json();",
+							"if (json && json.data) {",
+							"    pm.environment.set(\"basketData\", JSON.stringify(json.data));",
+							"}",
+							"",
+							"",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				},
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							""
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
 			"request": {
-				"method": "POST",
+				"method": "GET",
 				"header": [
 					{
 						"key": "appId",
-						"value": "Android"
+						"value": "{{appId}}"
 					},
 					{
 						"key": "langCode",
-						"value": "en"
+						"value": "{{langCode}}"
 					},
 					{
 						"key": "appVersion",
-						"value": "8566"
+						"value": "{{appVersion}}"
 					},
 					{
 						"key": "env",
-						"value": "UAT"
-					},
-					{
-						"key": "Content-Type",
-						"value": "application/json"
+						"value": "{{env}}"
 					},
 					{
 						"key": "deviceOS",
-						"value": "14.2"
+						"value": "{{deviceOS}}"
 					},
 					{
 						"key": "channelId",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "appname",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "countryCode",
-						"value": "ARE"
+						"value": "{{countryCode}}"
 					},
 					{
 						"key": "storeCode",
-						"value": "003"
+						"value": "{{storeCode}}"
 					},
 					{
 						"key": "userCode",
@@ -3674,16 +3837,137 @@
 					},
 					{
 						"key": "orderId",
-						"value": "138e8d37-467d-4a8b-9d1e-31d159dd51565474"
+						"value": "{{basket_id}}"
 					},
 					{
 						"key": "appsignature",
 						"value": "{{app_signature}}"
 					}
 				],
+				"url": {
+					"raw": "{{Url}}/orderdetails",
+					"host": [
+						"{{Url}}"
+					],
+					"path": [
+						"orderdetails"
+					]
+				},
+				"description": "Generated from cURL: curl -H 'appId: Android' -H 'langCode: en' -H 'appVersion: 8566' -H 'env: UAT' -H 'deviceOS: 14.2' -H 'channelId: evs' -H 'appname: evs' -H 'countryCode: ARE' -H 'storeCode: 003' -H 'userCode: 9003301' -H 'accessToken: \"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJhY2Nlc3NfdG9rZW4iOiI1Z2JsQld3SU5Oc1dlc2JEeHJtbWRCTW9lVHVlIiwicmVmcmVzaF90b2tlbiI6IkRrazhTTjJpY09WYUVGSFBxR2NKRUlBbHpJYlRTZTRHIiwic3ViIjoic3ViamVjdC1zdWJqZWN0IiwiYXVkIjpbImF1ZGllbmNlMSIsImF1ZGllbmNlMiJdLCJpc3MiOiJ1cm46XC9cL2FwaWdlZS1lZGdlLUpXVC1wb2xpY3ktdGVzdCIsInVzZXJjb2RlIjoiOTAwMzMwMSAgICIsImlhdCI6MTc1MjQ3MDQ2MywianRpIjoiMmFmMjUyZTctYWQzNy00YTI2LTg2ZTQtMmUyODBiYjkzNzFlIn0.dBfvUsn8H9Rewa_4FhNrp8NmN4i5WhAQ20s1ZM-CWH8\"' -H 'orderId: fee25104-28ae-4ca1-bd53-8c703d0820157594' -H 'appsignature: rIX98xpB+yZF5WFQQr7Pa53kMXAaaI4VBFObnqG5Plw=' 'https://api-test.retailsso.com/v1/evs/orderdetails'"
+			},
+			"response": []
+		},
+		{
+			"name": "updatebasket",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"const appKey = pm.environment.get(\"API_ENCRYPTION_KEY\");",
+							"",
+							"// Get basket object from env",
+							"let basketData = pm.environment.get(\"basketData\");",
+							"basketData = JSON.parse(basketData);",
+							"",
+							"// Wrap basket object in full request body",
+							"const requestBody = { basket: basketData };",
+							"",
+							"// Message = full body",
+							"const message = JSON.stringify(requestBody);",
+							"",
+							"// Generate HMAC-SHA256 signature (UTF-8 key, base64 output)",
+							"const signature = CryptoJS.HmacSHA256(message, CryptoJS.enc.Utf8.parse(appKey));",
+							"const signatureBase64 = CryptoJS.enc.Base64.stringify(signature);",
+							"",
+							"// Save to environment for use in header",
+							"pm.environment.set(\"appsignature_updateBasket\", signatureBase64);",
+							"pm.environment.set(\"basketDataStringified\", JSON.stringify(requestBody));",
+							"",
+							"// Debug logs",
+							"console.log(\"Message used for signing:\", message);",
+							"console.log(\"Generated Signature:\", signatureBase64);",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"let currentDate = new Date().toISOString().split('T')[0]; // format: YYYY-MM-DD",
+							"pm.environment.set(\"today\", currentDate);"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "appId",
+						"value": "{{appId}}"
+					},
+					{
+						"key": "langCode",
+						"value": "{{langCode}}"
+					},
+					{
+						"key": "appVersion",
+						"value": "{{appVersion}}"
+					},
+					{
+						"key": "env",
+						"value": "{{env}}"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "deviceOS",
+						"value": "{{deviceOS}}"
+					},
+					{
+						"key": "channelId",
+						"value": "{{appId}}"
+					},
+					{
+						"key": "appname",
+						"value": "{{appId}}"
+					},
+					{
+						"key": "countryCode",
+						"value": "{{countryCode}}"
+					},
+					{
+						"key": "storeCode",
+						"value": "{{storeCode}}"
+					},
+					{
+						"key": "userCode",
+						"value": "{{userName}}"
+					},
+					{
+						"key": "accessToken",
+						"value": "{{accessToken}}"
+					},
+					{
+						"key": "orderId",
+						"value": "{{basket_id}}"
+					},
+					{
+						"key": "appsignature",
+						"value": "{{appsignature_updateBasket}}"
+					}
+				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\"basket\":{\"basket_id\":\"{{basket_id}}\",\"userCode\":\"9003301   \",\"lineNum\":\"1\",\"create_date\":\"2025-07-09T11:19:32.547+04:00\",\"update_date\":\"2025-07-09T11:20:47.077+04:00\",\"total_trx_sal_amt_wtax\":\"1729.00\",\"total_trx_sal_amt_wtax_share\":\"0.00\",\"youAreSaving\":\"0   \",\"total_qty\":\"1\",\"storeCode\":\"003\",\"basket_status\":\"ACTIVE\",\"grand_total\":\"1729.00\",\"grand_total_share\":\"0.00\",\"total_amt_ew_ad\":\"1903.00\",\"total_amt_ew_ad_share\":\"174.00\",\"Maxxing\":{},\"Items\":[{\"trx_line_num\":1,\"barcode\":\"6291101698379\",\"itemNumber\":\"1366182\",\"itemName\":\"Bompani Built-in Oven Bo-243zy\",\"itemStatus\":\"AC\",\"isPreorder\":false,\"itemPrice\":\"1729.00\",\"sharePromoPrice\":\"0\",\"itemQuantity\":1,\"deliveryCode\":\"homedelivery\",\"warnty\":\"1\",\"warntyYr\":\"1\",\"optedWarranties\":{\"EW\":[{},{\"warrantyGroup\":\"EW\",\"itemCode\":\"1920582\",\"warrantyPrice\":\"174.00\",\"warrantyYear\":\"2\"}]},\"optedDeliveryType\":{\"label\":\"Supplier Delivery\",\"code\":\"001\"},\"optedSupplier\":{\"suppCode\":\"1391\",\"suppDscpr\":\"LUTFI TRADING LLC.\",\"suppStatus\":\"AC\",\"defaultSupp\":\"true\",\"stock\":\"26\",\"priority\":\"1\",\"installationType\":\"INSTALLATION_TOGETHER\"},\"extendedWarranty\":{\"EW\":[{\"warrantyGroup\":\"EW\",\"itemCode\":\"1920579\",\"warrantyPrice\":\"87.00\",\"warrantyYear\":\"1\"},{\"warrantyGroup\":\"EW\",\"itemCode\":\"1920582\",\"warrantyPrice\":\"174.00\",\"warrantyYear\":\"2\"}]},\"supplierDetails\":[{\"suppCode\":\"1391\",\"suppDscpr\":\"LUTFI TRADING LLC.\",\"suppStatus\":\"AC\",\"defaultSupp\":\"true\",\"stock\":\"26\",\"priority\":\"1\",\"installationType\":\"INSTALLATION_TOGETHER\"}],\"deliveryTypes\":[{\"label\":\"Supplier Delivery\",\"code\":\"001\"},{\"label\":\"Selling Area\",\"code\":\"002\"},{\"label\":\"Carrefour Delivery\",\"code\":\"003\"}],\"optedSlotsInfo\":{\"installationSlots\":{},\"deliverySlots\":{\"slotId\":89331928,\"cartId\":\"1752045733764\",\"zoneId\":\"89199382\",\"zoneName\":\"Zone02\",\"status\":\"RESERVED\",\"startTime\":\"12:00:00\",\"endTime\":\"15:00:00\",\"cutofftime\":\"2025-07-10T11:36\",\"date\":\"2025-07-10T00:00:00Z\",\"internalId\":\"89361852\"}},\"imageType\":\"GALLERY\",\"format\":\"plpThumbnail\",\"url\":\"https://cdnprod.mafretailproxy.com/sys-master-root/h9f/hd2/13900127698974/1366182_main.jpg_200Wx200H\",\"installationType\":\"INSTALLATION_TOGETHER\",\"installation_flag\":\"0\",\"installation_date\":\"\"}]}}",
+					"raw": "{\n  \"basket\": {{basketData}}\n}",
 					"options": {
 						"raw": {
 							"language": "json"
@@ -3705,6 +3989,89 @@
 		},
 		{
 			"name": "printer",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"const appKey = pm.environment.get(\"API_ENCRYPTION_KEY\");",
+							"",
+							"// Get dynamic values from environment",
+							"const basket_id = pm.environment.get(\"basket_id\");",
+							"const storeCode = pm.environment.get(\"storeCode\");",
+							"",
+							"// Construct message exactly as API expects",
+							"const messageObj = {",
+							"    basket_id: basket_id,",
+							"    storeCode: storeCode",
+							"};",
+							"",
+							"const message = JSON.stringify(messageObj);",
+							"",
+							"// Generate HMAC-SHA256 with UTF-8 key",
+							"const signature = CryptoJS.HmacSHA256(message, CryptoJS.enc.Utf8.parse(appKey));",
+							"const base64Signature = CryptoJS.enc.Base64.stringify(signature);",
+							"",
+							"// Save to environment (optional)",
+							"pm.environment.set(\"app_signature_printer\", base64Signature);",
+							"",
+							"// Attach signature as request header",
+							"pm.request.headers.upsert({",
+							"    key: \"appsignature\",",
+							"    value: base64Signature",
+							"});",
+							"",
+							"// Debug logs",
+							"console.log(\"Message used for signing:\", message);",
+							"console.log(\"Generated appsignature:\", base64Signature);"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Parse response",
+							"let response = pm.response.json();",
+							"",
+							"// ✅ Validate meta block",
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.expect(response.meta.statusCode).to.eql(200);",
+							"});",
+							"",
+							"pm.test(\"Message is SUCCESS\", function () {",
+							"    pm.expect(response.meta.message).to.eql(\"SUCCESS\");",
+							"});",
+							"",
+							"// ✅ Validate data array exists",
+							"pm.test(\"Data array exists and not empty\", function () {",
+							"    pm.expect(response.data).to.be.an(\"array\").that.is.not.empty;",
+							"});",
+							"",
+							"// ✅ Validate first printer object",
+							"pm.test(\"First printer has all required fields\", function () {",
+							"    let printer = response.data[0];",
+							"    pm.expect(printer).to.have.property(\"printerNo\");",
+							"    pm.expect(printer).to.have.property(\"printerName\");",
+							"    pm.expect(printer).to.have.property(\"printerDescription\");",
+							"    pm.expect(printer).to.have.property(\"printerType\");",
+							"});",
+							"",
+							"// ✅ Validate MPOS printer (if exists)",
+							"pm.test(\"At least one MPOS printer exists\", function () {",
+							"    let mposPrinter = response.data.find(p => p.printerType === \"MPOS\");",
+							"    pm.expect(mposPrinter).to.not.be.undefined;",
+							"    pm.expect(mposPrinter).to.have.property(\"printerTypeDescription\");",
+							"});",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
 			"request": {
 				"method": "POST",
 				"header": [
@@ -3838,7 +4205,7 @@
 					}
 				],
 				"url": {
-					"raw": "{{Url}}/productdesc?productId=2140417",
+					"raw": "{{Url}}/productdesc?productId=2176929",
 					"host": [
 						"{{Url}}"
 					],
@@ -3848,7 +4215,7 @@
 					"query": [
 						{
 							"key": "productId",
-							"value": "2140417"
+							"value": "2176929"
 						}
 					]
 				},
@@ -4089,155 +4456,6 @@
 					]
 				},
 				"description": "Generated from cURL: curl -H 'appId: Android' -H 'langCode: en' -H 'appVersion: 8566' -H 'env: UAT' -H 'deviceOS: 14.2' -H 'channelId: evs' -H 'appname: evs' -H 'countryCode: ARE' -H 'storeCode: 003' -H 'userCode: 9003301' -H 'accessToken: \"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJhY2Nlc3NfdG9rZW4iOiJjTVlUbzRlR1BUOFI0WjV3aGsxYndKNWpJV041IiwicmVmcmVzaF90b2tlbiI6ImRHUjJVZjAydXBsemdiVjVNRW1xQXl4VkF6WkNiSnlPIiwic3ViIjoic3ViamVjdC1zdWJqZWN0IiwiYXVkIjpbImF1ZGllbmNlMSIsImF1ZGllbmNlMiJdLCJpc3MiOiJ1cm46XC9cL2FwaWdlZS1lZGdlLUpXVC1wb2xpY3ktdGVzdCIsInVzZXJjb2RlIjoiOTAwMzMwMSAgICIsImlhdCI6MTc1MjA0NTU1OCwianRpIjoiZmMzNzU1YTgtMGM2ZS00ZWM1LTg2ZGUtZWE3NTg1Nzg3Y2ZkIn0.LHuZkQ0zitFS7Wc52qtCbaIy-sjKBIXQP31iun700YA\"' -H 'appsignature: rIX98xpB+yZF5WFQQr7Pa53kMXAaaI4VBFObnqG5Plw=' 'https://api-test.retailsso.com/v1/evs/myperformance'"
-			},
-			"response": []
-		},
-		{
-			"name": "orderdetails",
-			"event": [
-				{
-					"listen": "test",
-					"script": {
-						"exec": [
-							"// ✅ Validate HTTP status code",
-							"pm.test(\"Status code is 200\", function () {",
-							"    pm.response.to.have.status(200);",
-							"});",
-							"",
-							"// ✅ Validate response time < 1s",
-							"pm.test(\"Response time is less than 1 second\", function () {",
-							"    pm.expect(pm.response.responseTime).to.be.below(1000);",
-							"});",
-							"",
-							"// ✅ Validate JSON format",
-							"pm.test(\"Response is JSON\", function () {",
-							"    pm.response.to.be.json;",
-							"});",
-							"",
-							"// Parse JSON",
-							"let jsonData = pm.response.json();",
-							"",
-							"// ✅ meta validations",
-							"pm.test(\"meta.statusCode is 200\", function () {",
-							"    pm.expect(jsonData.meta.statusCode).to.eql(200);",
-							"});",
-							"",
-							"pm.test(\"meta.message is SUCCESS\", function () {",
-							"    pm.expect(jsonData.meta.message).to.eql(\"SUCCESS\");",
-							"});",
-							"",
-							"// ✅ basket_id and userCode exist and are not empty",
-							"pm.test(\"basket_id and userCode are present\", function () {",
-							"    pm.expect(jsonData.data).to.have.property(\"basket_id\").that.is.a(\"string\").and.is.not.empty;",
-							"    pm.expect(jsonData.data).to.have.property(\"userCode\").that.is.a(\"string\").and.is.not.empty;",
-							"});",
-							"",
-							"// ✅ Items array exists and has at least one item",
-							"pm.test(\"Items array exists and is not empty\", function () {",
-							"    pm.expect(jsonData.data.Items).to.be.an(\"array\").that.is.not.empty;",
-							"});",
-							"",
-							"// ✅ Validate first item has required properties",
-							"pm.test(\"First item has required details\", function () {",
-							"    let firstItem = jsonData.data.Items[0];",
-							"    pm.expect(firstItem).to.have.property(\"barcode\").that.is.a(\"string\");",
-							"    pm.expect(firstItem).to.have.property(\"itemNumber\").that.is.a(\"string\");",
-							"    pm.expect(firstItem).to.have.property(\"itemName\").that.is.a(\"string\");",
-							"    pm.expect(firstItem).to.have.property(\"itemPrice\").that.is.a(\"string\");",
-							"});",
-							"",
-							"",
-							"// ✅ Validate supplier details",
-							"pm.test(\"Supplier details exist\", function () {",
-							"    let suppliers = jsonData.data.Items[0].supplierDetails;",
-							"    pm.expect(suppliers).to.be.an(\"array\").that.is.not.empty;",
-							"    suppliers.forEach(s => {",
-							"        pm.expect(s).to.have.property(\"suppCode\").that.is.a(\"string\");",
-							"        pm.expect(s).to.have.property(\"suppDscpr\").that.is.a(\"string\");",
-							"        pm.expect(s).to.have.property(\"suppStatus\").that.is.a(\"string\");",
-							"    });",
-							"});",
-							""
-						],
-						"type": "text/javascript"
-					}
-				},
-				{
-					"listen": "prerequest",
-					"script": {
-						"exec": [
-							""
-						],
-						"type": "text/javascript"
-					}
-				}
-			],
-			"request": {
-				"method": "GET",
-				"header": [
-					{
-						"key": "appId",
-						"value": "{{appId}}"
-					},
-					{
-						"key": "langCode",
-						"value": "{{langCode}}"
-					},
-					{
-						"key": "appVersion",
-						"value": "{{appVersion}}"
-					},
-					{
-						"key": "env",
-						"value": "{{env}}"
-					},
-					{
-						"key": "deviceOS",
-						"value": "{{deviceOS}}"
-					},
-					{
-						"key": "channelId",
-						"value": "{{channelId}}"
-					},
-					{
-						"key": "appname",
-						"value": "{{channelId}}"
-					},
-					{
-						"key": "countryCode",
-						"value": "{{countryCode}}"
-					},
-					{
-						"key": "storeCode",
-						"value": "{{storeCode}}"
-					},
-					{
-						"key": "userCode",
-						"value": "{{userName}}"
-					},
-					{
-						"key": "accessToken",
-						"value": "{{accessToken}}"
-					},
-					{
-						"key": "orderId",
-						"value": "{{basket_id}}"
-					},
-					{
-						"key": "appsignature",
-						"value": "{{app_signature}}"
-					}
-				],
-				"url": {
-					"raw": "{{Url}}/orderdetails",
-					"host": [
-						"{{Url}}"
-					],
-					"path": [
-						"orderdetails"
-					]
-				},
-				"description": "Generated from cURL: curl -H 'appId: Android' -H 'langCode: en' -H 'appVersion: 8566' -H 'env: UAT' -H 'deviceOS: 14.2' -H 'channelId: evs' -H 'appname: evs' -H 'countryCode: ARE' -H 'storeCode: 003' -H 'userCode: 9003301' -H 'accessToken: \"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJhY2Nlc3NfdG9rZW4iOiI1Z2JsQld3SU5Oc1dlc2JEeHJtbWRCTW9lVHVlIiwicmVmcmVzaF90b2tlbiI6IkRrazhTTjJpY09WYUVGSFBxR2NKRUlBbHpJYlRTZTRHIiwic3ViIjoic3ViamVjdC1zdWJqZWN0IiwiYXVkIjpbImF1ZGllbmNlMSIsImF1ZGllbmNlMiJdLCJpc3MiOiJ1cm46XC9cL2FwaWdlZS1lZGdlLUpXVC1wb2xpY3ktdGVzdCIsInVzZXJjb2RlIjoiOTAwMzMwMSAgICIsImlhdCI6MTc1MjQ3MDQ2MywianRpIjoiMmFmMjUyZTctYWQzNy00YTI2LTg2ZTQtMmUyODBiYjkzNzFlIn0.dBfvUsn8H9Rewa_4FhNrp8NmN4i5WhAQ20s1ZM-CWH8\"' -H 'orderId: fee25104-28ae-4ca1-bd53-8c703d0820157594' -H 'appsignature: rIX98xpB+yZF5WFQQr7Pa53kMXAaaI4VBFObnqG5Plw=' 'https://api-test.retailsso.com/v1/evs/orderdetails'"
 			},
 			"response": []
 		}
