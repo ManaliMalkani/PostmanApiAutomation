@@ -4045,6 +4045,11 @@
 							"    pm.expect(response.meta.message).to.eql(\"SUCCESS\");",
 							"});",
 							"",
+							"// ✅ Validate response time < 1s",
+							"pm.test(\"Response time is less than 1 second\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1000);",
+							"});",
+							"",
 							"// ✅ Validate data array exists",
 							"pm.test(\"Data array exists and not empty\", function () {",
 							"    pm.expect(response.data).to.be.an(\"array\").that.is.not.empty;",
@@ -4077,19 +4082,19 @@
 				"header": [
 					{
 						"key": "appId",
-						"value": "Android"
+						"value": "{{appId}}"
 					},
 					{
 						"key": "langCode",
-						"value": "en"
+						"value": "{{langCode}}"
 					},
 					{
 						"key": "appVersion",
-						"value": "8563"
+						"value": "{{appVersion}}"
 					},
 					{
 						"key": "env",
-						"value": "UAT"
+						"value": "{{env}}"
 					},
 					{
 						"key": "Content-Type",
@@ -4097,19 +4102,19 @@
 					},
 					{
 						"key": "deviceOS",
-						"value": "14.2"
+						"value": "{{deviceOS}}"
 					},
 					{
 						"key": "channelId",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "appname",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "countryCode",
-						"value": "ARE"
+						"value": "{{countryCode}}"
 					},
 					{
 						"key": "storeCode",
@@ -4125,7 +4130,7 @@
 					},
 					{
 						"key": "appsignature",
-						"value": "TlsNwpO0AB3W4Hj/RGbvI6jc4jJ6bPSSesa/uohspLs="
+						"value": "{{app_signature_printer}}"
 					}
 				],
 				"body": {
@@ -4152,44 +4157,137 @@
 		},
 		{
 			"name": "productdesc",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Parse response",
+							"let res = pm.response.json();",
+							"",
+							"// --- Validate top-level meta ---",
+							"pm.test(\"meta object exists\", () => {",
+							"    pm.expect(res).to.have.property(\"meta\");",
+							"    pm.expect(res.meta).to.have.property(\"statusCode\");",
+							"    pm.expect(res.meta).to.have.property(\"message\");",
+							"});",
+							"",
+							"pm.test(\"statusCode is a number\", () => {",
+							"    pm.expect(res.meta.statusCode).to.be.a(\"number\");",
+							"});",
+							"",
+							"// ✅ Validate response time < 1s",
+							"pm.test(\"Response time is less than 1 second\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1000);",
+							"});",
+							"",
+							"pm.test(\"message is a string\", () => {",
+							"    pm.expect(res.meta.message).to.be.a(\"string\");",
+							"});",
+							"",
+							"// --- Validate top-level data ---",
+							"pm.test(\"data object exists\", () => {",
+							"    pm.expect(res).to.have.property(\"data\");",
+							"});",
+							"",
+							"pm.test(\"data contains required fields\", () => {",
+							"    const keys = [",
+							"        \"itemNumber\", \"title\", \"barcode\", \"itemStatus\", \"deliveryCode\",",
+							"        \"brandName\", \"delivery\", \"finalPrice\", \"sellingPrice\", \"stock\",",
+							"        \"isPreorder\", \"supplierstock\", \"warnty\", \"warntyYr\",",
+							"        \"marketingText\", \"extendedWarranty\", \"imagesZoom\", \"images\", \"classifications\"",
+							"    ];",
+							"    keys.forEach(key => {",
+							"        pm.expect(res.data).to.have.property(key);",
+							"    });",
+							"});",
+							"",
+							"// --- Validate extendedWarranty structure ---",
+							"pm.test(\"extendedWarranty contains EW, AW, ADEW arrays\", () => {",
+							"    const ew = res.data.extendedWarranty;",
+							"    pm.expect(ew).to.have.property(\"EW\").that.is.an(\"array\");",
+							"    pm.expect(ew).to.have.property(\"AW\").that.is.an(\"array\");",
+							"    pm.expect(ew).to.have.property(\"ADEW\").that.is.an(\"array\");",
+							"});",
+							"",
+							"// --- Validate images arrays ---",
+							"pm.test(\"imagesZoom and images arrays are present and non-empty\", () => {",
+							"    pm.expect(res.data.imagesZoom).to.be.an(\"array\").that.is.not.empty;",
+							"    pm.expect(res.data.images).to.be.an(\"array\").that.is.not.empty;",
+							"    res.data.imagesZoom.forEach(img => {",
+							"        pm.expect(img).to.have.property(\"imageType\");",
+							"        pm.expect(img).to.have.property(\"format\");",
+							"        pm.expect(img).to.have.property(\"url\");",
+							"    });",
+							"});",
+							"",
+							"// --- Validate classifications structure ---",
+							"pm.test(\"classifications array structure is correct\", () => {",
+							"    pm.expect(res.data.classifications).to.be.an(\"array\").that.is.not.empty;",
+							"    res.data.classifications.forEach(cls => {",
+							"        pm.expect(cls).to.have.property(\"code\");",
+							"        pm.expect(cls).to.have.property(\"name\");",
+							"        pm.expect(cls).to.have.property(\"features\").that.is.an(\"array\");",
+							"        cls.features.forEach(f => {",
+							"            pm.expect(f).to.have.property(\"code\");",
+							"            pm.expect(f).to.have.property(\"name\");",
+							"            pm.expect(f).to.have.property(\"featureValues\").that.is.an(\"array\");",
+							"        });",
+							"    });",
+							"});",
+							"",
+							"// --- Validate boolean and string types ---",
+							"pm.test(\"isPreorder is boolean\", () => {",
+							"    pm.expect(res.data.isPreorder).to.be.a(\"boolean\");",
+							"});",
+							"",
+							"pm.test(\"supplierstock is string\", () => {",
+							"    pm.expect(res.data.supplierstock).to.be.a(\"string\")",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
 			"request": {
 				"method": "GET",
 				"header": [
 					{
 						"key": "appId",
-						"value": "Android"
+						"value": "{{appId}}"
 					},
 					{
 						"key": "langCode",
-						"value": "en"
+						"value": "{{langCode}}"
 					},
 					{
 						"key": "appVersion",
-						"value": "8563"
+						"value": "{{appVersion}}"
 					},
 					{
 						"key": "env",
-						"value": "UAT"
+						"value": "{{env}}"
 					},
 					{
 						"key": "deviceOS",
-						"value": "14.2"
+						"value": "{{deviceOS}}"
 					},
 					{
 						"key": "channelId",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "appname",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "countryCode",
-						"value": "ARE"
+						"value": "{{countryCode}}"
 					},
 					{
 						"key": "storeCode",
-						"value": "003"
+						"value": "{{storeCode}}"
 					},
 					{
 						"key": "userCode",
@@ -4225,24 +4323,77 @@
 		},
 		{
 			"name": "checkoutbasket",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"const appKey = pm.environment.get(\"API_ENCRYPTION_KEY\");",
+							"",
+							"// Construct the payload exactly as the backend expects",
+							"const payload = {",
+							"    basket_id: pm.variables.get(\"basket_id\"),",
+							"    userCode: pm.variables.get(\"userName\"),",
+							"    storeCode: pm.variables.get(\"storeCode\"),",
+							"    printerInvoice: \"72\",",
+							"    customerCardNo: \"9478400001253315\",",
+							"    customerName: \"Manali Malkani\",",
+							"    customerSurname: \"\",",
+							"    customerTelephone: \"\",",
+							"    customerMobile: \"+971502838041\",",
+							"    customerZipCode: \"\",",
+							"    customerAddress1: \"Al Barsha-Mall of The Emirates - E11 Sheikh Zayed Rd - Al Barsha - Al Barsha 1 - Dubai - United Arab Emirates\",",
+							"    customerCity: \"Al Barsha\",",
+							"    customerArea: \"\",",
+							"    custEmail: \"manalimalkani@gmail.com\",",
+							"    customerReferenceId: \"\",",
+							"    mposTerminalNumber: \"\",",
+							"    latitude: \"\",",
+							"    longitude: \"\",",
+							"    lastUpdated: \"2024-01-02T11:21:24.179Z\",",
+							"    paymentMethod: \"FPS_KIOSK\"",
+							"};",
+							"",
+							"// Convert to JSON string (minified)",
+							"const message = JSON.stringify(payload);",
+							"",
+							"// Generate HMAC-SHA256 signature with UTF-8 key",
+							"const signature = CryptoJS.HmacSHA256(message, CryptoJS.enc.Utf8.parse(appKey));",
+							"",
+							"// Convert to Base64 (if backend expects Base64)",
+							"const base64Signature = CryptoJS.enc.Base64.stringify(signature);",
+							"",
+							"// Store the signature for use in request headers or body",
+							"pm.environment.set(\"appsignature_checkoutBasket\", base64Signature);",
+							"",
+							"// Optional debugging",
+							"console.log(\"Message:\", message);",
+							"console.log(\"Signature:\", base64Signature);",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
 			"request": {
 				"method": "POST",
 				"header": [
 					{
 						"key": "appId",
-						"value": "Android"
+						"value": "{{appId}}"
 					},
 					{
 						"key": "langCode",
-						"value": "en"
+						"value": "{{langCode}}"
 					},
 					{
 						"key": "appVersion",
-						"value": "8563"
+						"value": "{{appVersion}}"
 					},
 					{
 						"key": "env",
-						"value": "UAT"
+						"value": "{{env}}"
 					},
 					{
 						"key": "Content-Type",
@@ -4250,23 +4401,23 @@
 					},
 					{
 						"key": "deviceOS",
-						"value": "14.2"
+						"value": "{{deviceOS}}"
 					},
 					{
 						"key": "channelId",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "appname",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "countryCode",
-						"value": "ARE"
+						"value": "{{countryCode}}"
 					},
 					{
 						"key": "storeCode",
-						"value": "003"
+						"value": "{{storeCode}}"
 					},
 					{
 						"key": "userCode",
@@ -4278,12 +4429,12 @@
 					},
 					{
 						"key": "appsignature",
-						"value": "9bHueNzrSj6KFw7Fqcsg0oLPaoOks+WW3GPljFubzMc="
+						"value": "{{appsignature_checkoutBasket}}"
 					}
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\"basket_id\":\"{{basket_id}}\",\"userCode\":\"{{userName}}\",\"storeCode\":\"003\",\"printerInvoice\":\"72\",\"customerCardNo\":\"9478400001253315\",\"customerName\":\"Manali Malkani\",\"customerSurname\":\"\",\"customerTelephone\":\"\",\"customerMobile\":\"+971502838041\",\"customerZipCode\":\"\",\"customerAddress1\":\"Al Barsha-Mall of The Emirates - E11 Sheikh Zayed Rd - Al Barsha - Al Barsha 1 - Dubai - United Arab Emirates\",\"customerCity\":\"Al Barsha\",\"customerArea\":\"\",\"custEmail\":\"manalimalkani@gmail.com\",\"customerReferenceId\":\"\",\"mposTerminalNumber\":\"\",\"latitude\":\"\",\"longitude\":\"\",\"lastUpdated\":\"2024-01-02T11:21:24.179Z\",\"paymentMethod\":\"FPS_KIOSK\"}",
+					"raw": "{\"basket_id\":\"{{basket_id}}\",\"userCode\":\"{{userName}}\",\"storeCode\":\"{{storeCode}}\",\"printerInvoice\":\"72\",\"customerCardNo\":\"9478400001253315\",\"customerName\":\"Manali Malkani\",\"customerSurname\":\"\",\"customerTelephone\":\"\",\"customerMobile\":\"+971502838041\",\"customerZipCode\":\"\",\"customerAddress1\":\"Al Barsha-Mall of The Emirates - E11 Sheikh Zayed Rd - Al Barsha - Al Barsha 1 - Dubai - United Arab Emirates\",\"customerCity\":\"Al Barsha\",\"customerArea\":\"\",\"custEmail\":\"manalimalkani@gmail.com\",\"customerReferenceId\":\"\",\"mposTerminalNumber\":\"\",\"latitude\":\"\",\"longitude\":\"\",\"lastUpdated\":\"2024-01-02T11:21:24.179Z\",\"paymentMethod\":\"FPS_KIOSK\"}",
 					"options": {
 						"raw": {
 							"language": "json"
