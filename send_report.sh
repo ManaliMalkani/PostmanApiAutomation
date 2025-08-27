@@ -2,11 +2,15 @@
 
 # ✅ Load NVM properly
 export NVM_DIR="$HOME/.nvm"
-source "$NVM_DIR/nvm.sh"
+[ -s "$NVM_DIR/nvm.sh" ] && source "$NVM_DIR/nvm.sh"
 
-# ✅ Use Node.js version (ensure it's installed)
-nvm install 24.5.0 > /dev/null
-nvm use 24.5.0
+# ✅ Use Node.js version (adjust based on installed version)
+nvm install 24.6.0 > /dev/null
+nvm use 24.6.0
+
+# ✅ Ensure required commands are available
+command -v newman >/dev/null 2>&1 || { echo "❌ 'newman' not found. Aborting."; exit 1; }
+command -v jq >/dev/null 2>&1 || { echo "❌ 'jq' not found. Aborting."; exit 1; }
 
 # 📅 Date + Time for subject and report reference
 TODAY=$(date +"%Y-%m-%d | %I:%M %p")
@@ -25,7 +29,7 @@ fi
 # ✅ Use fresh collection from repo
 COLLECTION_PATH="$REPO_DIR/postman/collections/EVS Collection Automation.postman_collection.json"
 ENV_PATH="$REPO_DIR/EnvironmentVariable/PROD.postman_environment.json"
-REPORT_FOLDER="/Users/mamalkani/Library/CloudStorage/OneDrive-MAFRetail/API Test reports/Evs Daily Reports/$DATE_FOLDER"
+REPORT_FOLDER="/Users/manalimalkani/Library/CloudStorage/OneDrive-MAFRetail/API Test reports/Evs Daily Reports/$DATE_FOLDER"
 SUMMARY_JSON="$REPORT_FOLDER/newman-summary.json"
 REPORT_HTML="$REPORT_FOLDER/report.html"
 
@@ -35,28 +39,28 @@ mkdir -p "$REPORT_FOLDER"
 
 # ♻️ Cleanup old reports older than 2 days
 echo "♻️ Cleaning old reports..."
-find "/Users/mamalkani/Library/CloudStorage/OneDrive-MAFRetail/API Test reports/Evs Daily Reports" -type d -mtime +2 -exec rm -rf {} +
+find "/Users/manalimalkani/Library/CloudStorage/OneDrive-MAFRetail/API Test reports/Evs Daily Reports" -type d -mtime +2 -exec rm -rf {} +
 
-# ✅ Step 1: Run Newman with htmlextra + JSON
-newman run "$COLLECTION_PATH" -e "$ENV_PATH" \
+# ✅ Step 1: Run Newman with htmlextra + JSON (absolute path to newman)
+$(which newman) run "$COLLECTION_PATH" -e "$ENV_PATH" \
   --reporters cli,json,htmlextra \
   --reporter-json-export "$SUMMARY_JSON" \
   --reporter-htmlextra-export "$REPORT_HTML"
 
-# ✅ Step 2: Extract Summary Stats
-ITERATIONS=$(jq '.run.stats.iterations.total' "$SUMMARY_JSON")
-REQUESTS=$(jq '.run.stats.requests.total' "$SUMMARY_JSON")
-ASSERTIONS=$(jq '.run.stats.assertions.total' "$SUMMARY_JSON")
-FAILURES=$(jq '.run.stats.assertions.failed' "$SUMMARY_JSON")
+# ✅ Step 2: Extract Summary Stats (using jq safely)
+ITERATIONS=$($(which jq) '.run.stats.iterations.total' "$SUMMARY_JSON")
+REQUESTS=$($(which jq) '.run.stats.requests.total' "$SUMMARY_JSON")
+ASSERTIONS=$($(which jq) '.run.stats.assertions.total' "$SUMMARY_JSON")
+FAILURES=$($(which jq) '.run.stats.assertions.failed' "$SUMMARY_JSON")
 PASSED=$((ASSERTIONS - FAILURES))
 
 # ✅ Step 3: Max/Min Response Time
-MAX_TIME=$(jq '[.run.executions[] | select(.response.responseTime != null) | .response.responseTime] | max' "$SUMMARY_JSON")
-MIN_TIME=$(jq '[.run.executions[] | select(.response.responseTime != null) | .response.responseTime] | min' "$SUMMARY_JSON")
+MAX_TIME=$($(which jq) '[.run.executions[] | select(.response.responseTime != null) | .response.responseTime] | max' "$SUMMARY_JSON")
+MIN_TIME=$($(which jq) '[.run.executions[] | select(.response.responseTime != null) | .response.responseTime] | min' "$SUMMARY_JSON")
 
 # ✅ Step 4: Total Duration
-START_TIME=$(jq -r '.run.timings.started' "$SUMMARY_JSON")
-END_TIME=$(jq -r '.run.timings.completed' "$SUMMARY_JSON")
+START_TIME=$($(which jq) -r '.run.timings.started' "$SUMMARY_JSON")
+END_TIME=$($(which jq) -r '.run.timings.completed' "$SUMMARY_JSON")
 
 if [[ "$START_TIME" =~ ^[0-9]+$ && "$END_TIME" =~ ^[0-9]+$ ]]; then
   DURATION_MS=$((END_TIME - START_TIME))
@@ -95,7 +99,7 @@ EOF
 )
 
 # ✅ Step 6: Send Email via API
-JSON_PAYLOAD=$(jq -n \
+JSON_PAYLOAD=$($(which jq) -n \
   --arg subject "EVS | Daily API Summary | $TODAY" \
   --arg to "ssrivastav@mafcarrefour.com" \
   --arg from "mamalkani@mafcarrefour.com" \
