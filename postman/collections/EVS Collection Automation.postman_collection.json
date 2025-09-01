@@ -3765,9 +3765,17 @@
 							"    });",
 							"});",
 							"",
-							"let json = pm.response.json();",
-							"if (json && json.data) {",
-							"    pm.environment.set(\"basketData\", JSON.stringify(json.data));",
+							"if (pm.response.code === 200) {",
+							"    const data = pm.response.json().data;",
+							"",
+							"    // Save raw data as string for body reuse",
+							"    pm.environment.set(\"basket_raw\", JSON.stringify(data));",
+							"    pm.environment.set(\"basket_id\", data.basket_id);",
+							"    pm.environment.set(\"storeCode\", data.storeCode);",
+							"",
+							"    console.log(\"✅ Basket data saved to environment.\");",
+							"} else {",
+							"    console.log(\"❌ Failed to fetch order details.\");",
 							"}",
 							"",
 							"",
@@ -3864,29 +3872,30 @@
 					"listen": "prerequest",
 					"script": {
 						"exec": [
-							"const appKey = pm.environment.get(\"API_ENCRYPTION_KEY\");",
+							"const appKey = pm.environment.get(\"API_ENCRYPTION_KEY\"); // 🔑 correct HMAC secret key",
+							"let basketRaw = pm.environment.get(\"basket_raw\"); // must be raw basket only — not wrapped in { \"basket\": ... }",
 							"",
-							"// Get basket object from env",
-							"let basketData = pm.environment.get(\"basketData\");",
-							"basketData = JSON.parse(basketData);",
+							"try {",
+							"    // Replace any nested variables inside basket_raw (e.g., {{storeCode}})",
+							"    basketRaw = pm.variables.replaceIn(basketRaw);",
 							"",
-							"// Wrap basket object in full request body",
-							"const requestBody = { basket: basketData };",
+							"    // Normalize JSON: remove spaces, tabs, newlines",
+							"    const normalized = JSON.stringify(JSON.parse(basketRaw));",
 							"",
-							"// Message = full body",
-							"const message = JSON.stringify(requestBody);",
+							"    // Sign using HMAC-SHA256 with UTF-8 encoded key",
+							"    const signature = CryptoJS.HmacSHA256(normalized, CryptoJS.enc.Utf8.parse(appKey));",
+							"    const base64Signature = CryptoJS.enc.Base64.stringify(signature);",
 							"",
-							"// Generate HMAC-SHA256 signature (UTF-8 key, base64 output)",
-							"const signature = CryptoJS.HmacSHA256(message, CryptoJS.enc.Utf8.parse(appKey));",
-							"const signatureBase64 = CryptoJS.enc.Base64.stringify(signature);",
+							"    // Set as header + env variable",
+							"    pm.request.headers.upsert({ key: \"appsignature\", value: base64Signature });",
+							"    pm.environment.set(\"app_signature_updateBasket\", base64Signature);",
 							"",
-							"// Save to environment for use in header",
-							"pm.environment.set(\"appsignature_updateBasket\", signatureBase64);",
-							"pm.environment.set(\"basketDataStringified\", JSON.stringify(requestBody));",
-							"",
-							"// Debug logs",
-							"console.log(\"Message used for signing:\", message);",
-							"console.log(\"Generated Signature:\", signatureBase64);",
+							"    // Debug logs",
+							"    console.log(\"✅ Normalized JSON to sign:\", normalized);",
+							"    console.log(\"✅ Generated Signature:\", base64Signature);",
+							"} catch (e) {",
+							"    console.error(\"❌ Failed to generate signature:\", e);",
+							"}",
 							""
 						],
 						"type": "text/javascript",
@@ -3967,7 +3976,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"basket\": {{basketData}}\n}",
+					"raw": "{\n  \"basket\": {{basket_raw}}\n}",
 					"options": {
 						"raw": {
 							"language": "json"
@@ -4520,44 +4529,111 @@
 		},
 		{
 			"name": "listoforders",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"const response = pm.response.json();",
+							"",
+							"// Validate meta block",
+							"pm.test(\"Response has meta.statusCode and message\", function () {",
+							"    pm.expect(response.meta.statusCode).to.eql(\"200\");",
+							"    pm.expect(response.meta.message).to.eql(\"Success\");",
+							"});",
+							"",
+							"// Validate total number of baskets matches length",
+							"pm.test(\"totalNoOfBaskets matches number of basket objects\", function () {",
+							"    pm.expect(Number(response.data.totalNoOfBaskets)).to.eql(response.data.baskets.length);",
+							"});",
+							"",
+							"// Validate each basket has required fields",
+							"pm.test(\"Each basket contains required keys and structure\", function () {",
+							"    response.data.baskets.forEach((basket, index) => {",
+							"        pm.expect(basket).to.have.property(\"basketId\");",
+							"        pm.expect(basket).to.have.property(\"storeCode\");",
+							"        pm.expect(basket).to.have.property(\"basketStatus\");",
+							"        pm.expect(basket).to.have.property(\"Items\");",
+							"",
+							"        // Validate Items array",
+							"        pm.expect(Array.isArray(basket.Items)).to.be.true;",
+							"        basket.Items.forEach((item) => {",
+							"            pm.expect(item).to.have.property(\"itemName\");",
+							"            pm.expect(item).to.have.property(\"itemPrice\");",
+							"            pm.expect(item).to.have.property(\"itemQuantity\");",
+							"        });",
+							"    });",
+							"});",
+							"",
+							"// Validate all item image URLs are valid",
+							"pm.test(\"All item images have valid URLs\", function () {",
+							"    response.data.baskets.forEach((basket) => {",
+							"        basket.Items.forEach((item) => {",
+							"            pm.expect(item.url).to.match(/^https?:\\/\\/.+\\.(jpg|jpeg|png)(\\?.*)?$/);",
+							"        });",
+							"    });",
+							"});",
+							"",
+							"// Ensure no basket has empty basketId",
+							"pm.test(\"No basket has empty basketId\", function () {",
+							"    response.data.baskets.forEach((basket) => {",
+							"        pm.expect(basket.basketId).to.not.be.empty;",
+							"    });",
+							"});",
+							"",
+							"// ✅ Validate response time is under 1 second",
+							"pm.test(\"Response time is less than 1 second\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1000);",
+							"});",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
 			"request": {
 				"method": "GET",
 				"header": [
 					{
 						"key": "appId",
-						"value": "Android"
+						"value": "{{appId}}"
 					},
 					{
 						"key": "langCode",
-						"value": "en"
+						"value": "{{langCode}}"
 					},
 					{
 						"key": "appVersion",
-						"value": "8566"
+						"value": "{{appVersion}}"
 					},
 					{
 						"key": "env",
-						"value": "UAT"
+						"value": "{{env}}"
 					},
 					{
 						"key": "deviceOS",
-						"value": "14.2"
+						"value": "{{deviceOS}}"
 					},
 					{
 						"key": "channelId",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "appname",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "countryCode",
-						"value": "ARE"
+						"value": "{{countryCode}}"
 					},
 					{
 						"key": "storeCode",
-						"value": "003"
+						"value": "{{storeCode}}"
 					},
 					{
 						"key": "userCode",
@@ -4609,40 +4685,75 @@
 		},
 		{
 			"name": "myperformance",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test(\"Response is valid JSON\", function () {",
+							"    pm.response.to.be.withBody;",
+							"    pm.response.to.be.json;",
+							"});",
+							"",
+							"let jsonData;",
+							"try {",
+							"    jsonData = pm.response.json();",
+							"} catch (e) {",
+							"    pm.test(\"Response should be JSON\", function () {",
+							"        pm.expect.fail(\"Response is not valid JSON\");",
+							"    });",
+							"}",
+							"",
+							"// Validate top-level keys",
+							"pm.test(\"Response contains meta and data\", function () {",
+							"    pm.expect(jsonData).to.have.property(\"meta\");",
+							"});",
+							"",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
 			"request": {
 				"method": "GET",
 				"header": [
 					{
 						"key": "appId",
-						"value": "Android"
+						"value": "{{appId}}"
 					},
 					{
 						"key": "langCode",
-						"value": "en"
+						"value": "{{langCode}}"
 					},
 					{
 						"key": "appVersion",
-						"value": "8566"
+						"value": "{{appVersion}}"
 					},
 					{
 						"key": "env",
-						"value": "UAT"
+						"value": "{{env}}"
 					},
 					{
 						"key": "deviceOS",
-						"value": "14.2"
+						"value": "{{deviceOS}}"
 					},
 					{
 						"key": "channelId",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "appname",
-						"value": "evs"
+						"value": "{{channelId}}"
 					},
 					{
 						"key": "countryCode",
-						"value": "ARE"
+						"value": "{{countryCode}}"
 					},
 					{
 						"key": "storeCode",
