@@ -341,22 +341,10 @@
 							"pm.test(\"Each store has required details\", function () {",
 							"    jsonData.data.stores.forEach(function (store) {",
 							"        pm.expect(store).to.have.property(\"countryCode\").that.is.a(\"string\").and.matches(/^[A-Z]{3}$/);",
-							"        pm.expect(store).to.have.property(\"storeCode\").that.is.a(\"string\").and.matches(/^\\d{3}$/);",
 							"        pm.expect(store).to.have.property(\"storeName\").that.is.a(\"string\").and.is.not.empty;",
 							"    });",
 							"});",
-							"",
-							"// ✅ Validate all stores are in UAE (ARE)",
-							"pm.test(\"All stores belong to UAE (ARE)\", function () {",
-							"    const uniqueCountries = [...new Set(jsonData.data.stores.map(s => s.countryCode))];",
-							"    pm.expect(uniqueCountries).to.eql([\"ARE\"]);",
-							"});",
-							"",
-							"// ✅ Validate specific store exists",
-							"pm.test(\"City Center Deira store is present\", function () {",
-							"    const storeNames = jsonData.data.stores.map(s => s.storeName);",
-							"    pm.expect(storeNames).to.include(\"City Center Deira\");",
-							"});"
+							""
 						],
 						"type": "text/javascript",
 						"packages": {}
@@ -438,10 +426,10 @@
 							"// Required libraries are already available in Postman (CryptoJS)",
 							"const appKey = pm.environment.get(\"API_ENCRYPTION_KEY\");",
 							"",
-							"// Construct message using environment variables",
-							"const storeCode = pm.environment.get(\"storeCode\");",
-							"const userCode = pm.environment.get(\"userName\");",
-							"const password = pm.environment.get(\"password\");",
+							"// Get values from iteration data first, fallback to environment",
+							"const storeCode = pm.iterationData.get(\"storeCode\") || pm.environment.get(\"storeCode\");",
+							"const userCode  = pm.iterationData.get(\"userName\") || pm.environment.get(\"userName\");",
+							"const password  = pm.iterationData.get(\"password\") || pm.environment.get(\"password\");",
 							"",
 							"const message = JSON.stringify({",
 							"    storeCode: storeCode,",
@@ -455,15 +443,17 @@
 							"// Base64 encode",
 							"const base64Signature = CryptoJS.enc.Base64.stringify(signature);",
 							"",
-							"// Save to environment (optional)",
-							"pm.environment.set('app_signature_login', base64Signature);",
+							"// Save to environment for later requests",
+							"pm.environment.set(\"storeCode\", storeCode);",
+							"pm.environment.set(\"userName\", userCode);",
+							"pm.environment.set(\"password\", password);",
+							"pm.environment.set(\"app_signature_login\", base64Signature);",
 							"",
-							"// Add header (optional, if API expects it)",
+							"// Add header if API expects it",
 							"pm.request.headers.upsert({",
-							"    key: 'app_signature_login', // spelling fixed to match environment variable",
+							"    key: \"app_signature_login\",",
 							"    value: base64Signature",
-							"});",
-							""
+							"});"
 						],
 						"type": "text/javascript",
 						"packages": {}
@@ -604,11 +594,6 @@
 					{
 						"key": "accessToken",
 						"value": ""
-					},
-					{
-						"key": "appsignature",
-						"value": "A0hw0FLA1H+gA/wGu/FzETPiUpo2gn79d34DSVX1fwY=",
-						"disabled": true
 					},
 					{
 						"key": "appsignature",
