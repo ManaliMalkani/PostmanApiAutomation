@@ -29,6 +29,7 @@ fi
 # ✅ Use fresh collection from repo
 COLLECTION_PATH="$REPO_DIR/postman/collections/EVS Collection Automation.postman_collection.json"
 ENV_PATH="$REPO_DIR/EnvironmentVariable/PROD.postman_environment.json"
+DATA_PATH="$REPO_DIR/postman/data/users.csv"
 REPORT_FOLDER="/Users/manalimalkani/Library/CloudStorage/OneDrive-MAFRetail/API Test reports/Evs Daily Reports/$DATE_FOLDER"
 SUMMARY_JSON="$REPORT_FOLDER/newman-summary.json"
 REPORT_HTML="$REPORT_FOLDER/report.html"
@@ -42,7 +43,7 @@ echo "♻️ Cleaning old reports..."
 find "/Users/manalimalkani/Library/CloudStorage/OneDrive-MAFRetail/API Test reports/Evs Daily Reports" -type d -mtime +2 -exec rm -rf {} +
 
 # ✅ Step 1: Run Newman with htmlextra + JSON (absolute path to newman)
-$(which newman) run "$COLLECTION_PATH" -e "$ENV_PATH" \
+$(which newman) run "$COLLECTION_PATH" -e "$ENV_PATH" -d "$DATA_PATH" \
   --reporters cli,json,htmlextra \
   --reporter-json-export "$SUMMARY_JSON" \
   --reporter-htmlextra-export "$REPORT_HTML"
