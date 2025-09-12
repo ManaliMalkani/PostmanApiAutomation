@@ -104,7 +104,7 @@ JSON_PAYLOAD=$($(which jq) -n \
   --arg subject "EVS | Daily API Summary | $TODAY" \
   --arg to "ssrivastav@mafcarrefour.com" \
   --arg from "mamalkani@mafcarrefour.com" \
-  --arg cc "rosingh@mafcarrefour.com" \
+  --arg cc "mamalkani@mafcarrefour.com" \
   --arg body "$EMAIL_BODY" \
   '{subject: $subject, toMailId: $to, fromMailId: $from, CC: $cc, body: $body}')
 
