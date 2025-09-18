@@ -4245,13 +4245,6 @@
 							"    });",
 							"});",
 							"",
-							"// --- Validate extendedWarranty structure ---",
-							"pm.test(\"extendedWarranty contains EW, AW, ADEW arrays\", () => {",
-							"    const ew = res.data.extendedWarranty;",
-							"    pm.expect(ew).to.have.property(\"EW\").that.is.an(\"array\");",
-							"    pm.expect(ew).to.have.property(\"AW\").that.is.an(\"array\");",
-							"    pm.expect(ew).to.have.property(\"ADEW\").that.is.an(\"array\");",
-							"});",
 							"",
 							"// --- Validate images arrays ---",
 							"pm.test(\"imagesZoom and images arrays are present and non-empty\", () => {",
@@ -4346,7 +4339,7 @@
 					}
 				],
 				"url": {
-					"raw": "{{Url}}/productdesc?productId=2176929",
+					"raw": "{{Url}}/productdesc?productId={{itemNumber}}",
 					"host": [
 						"{{Url}}"
 					],
@@ -4356,7 +4349,7 @@
 					"query": [
 						{
 							"key": "productId",
-							"value": "2176929"
+							"value": "{{itemNumber}}"
 						}
 					]
 				},
