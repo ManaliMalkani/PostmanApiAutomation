@@ -4389,6 +4389,7 @@
 						"exec": [
 							"// ✅ Get API key from environment and trim",
 							"const appKey = (pm.environment.get(\"API_ENCRYPTION_KEY\") || \"\").trim();",
+							"basket_id: (pm.environment.get(\"basket_id\") || \"\").trim();",
 							"",
 							"// ✅ Helper: CSV first → fallback to environment, trim, remove quotes",
 							"function getValue(key) {",
@@ -4405,7 +4406,7 @@
 							"",
 							"// ✅ Build payload with consistent key order",
 							"const payload = {",
-							"    basket_id: (pm.variables.get(\"basket_id\") || \"\").trim(),",
+							"    basket_id: (pm.environment.get(\"basket_id\") || \"\").trim(), // ✅ always from environment",
 							"    userCode: getValue(\"userName\"),",
 							"    storeCode: getValue(\"storeCode\"),",
 							"    printerInvoice: \"72\",",
@@ -4423,10 +4424,9 @@
 							"    mposTerminalNumber: \"\",",
 							"    latitude: \"\",",
 							"    longitude: \"\",",
-							"    \"lastUpdated\": \"2025-07-08T03:02:36.987Z\",",
+							"    lastUpdated: \"2025-07-08T03:02:36.987Z\",",
 							"    paymentMethod: \"FPS_KIOSK\"",
 							"};",
-							"",
 							"// ✅ Trim all string values",
 							"for (let key in payload) {",
 							"    if (typeof payload[key] === \"string\") payload[key] = payload[key].trim();",
@@ -4443,11 +4443,11 @@
 							"pm.environment.set(\"appsignature_checkoutBasket\", base64Signature);",
 							"",
 							"// ✅ Debug logs",
-							"console.log(\"CSV userName:\", getValue(\"userName\"));",
-							"console.log(\"CSV storeCode:\", getValue(\"storeCode\"));",
 							"console.log(\"Message for HMAC:\", message);",
 							"console.log(\"Generated app_signature:\", base64Signature);",
 							"console.log(\"lastUpdated:\", pm.environment.get(\"lastUpdated\"));",
+							"console.log(\"HMAC being sent:\\n\", pm.environment.get(\"appsignature_checkoutBasket\"));",
+							"console.log(\"Message JSON for HMAC:\", message);",
 							""
 						],
 						"type": "text/javascript",
@@ -4458,72 +4458,6 @@
 					"listen": "test",
 					"script": {
 						"exec": [
-							"// ✅ Load API key from environment and trim",
-							"const appKey = (pm.environment.get(\"API_ENCRYPTION_KEY\") || \"\").trim();",
-							"",
-							"// ✅ Helper: CSV first → fallback to environment, trim, remove quotes",
-							"function getValue(key) {",
-							"    let value = pm.iterationData ? pm.iterationData.get(key) : null;",
-							"    if (value === undefined || value === null) {",
-							"        value = pm.environment.get(key) || \"\";",
-							"    }",
-							"    value = value.toString().trim();",
-							"    if (value.startsWith('\"') && value.endsWith('\"')) {",
-							"        value = value.slice(1, -1);",
-							"    }",
-							"    return value;",
-							"}",
-							"",
-							"// ✅ Dynamically generate lastUpdated in ISO8601 format",
-							"const lastUpdated = new Date().toISOString();",
-							"pm.environment.set(\"lastUpdated\", lastUpdated);",
-							"",
-							"// ✅ Build payload",
-							"const payload = {",
-							"    basket_id: (pm.variables.get(\"basket_id\") || \"\").trim(),",
-							"    userCode: getValue(\"userName\"),",
-							"    storeCode: getValue(\"storeCode\"),",
-							"    printerInvoice: \"72\",",
-							"    customerCardNo: \"9478400001253315\",",
-							"    customerName: \"Manali Malkani\",",
-							"    customerSurname: \"\",",
-							"    customerTelephone: \"\",",
-							"    customerMobile: \"+971502838041\",",
-							"    customerZipCode: \"\",",
-							"    customerAddress1: \"Al Barsha-Mall of The Emirates - E11 Sheikh Zayed Rd - Al Barsha - Al Barsha 1 - Dubai - United Arab Emirates\",",
-							"    customerCity: \"Al Barsha\",",
-							"    customerArea: \"\",",
-							"    custEmail: \"manalimalkani@gmail.com\",",
-							"    customerReferenceId: \"\",",
-							"    mposTerminalNumber: \"\",",
-							"    latitude: \"\",",
-							"    longitude: \"\",",
-							"    lastUpdated: lastUpdated,",
-							"    paymentMethod: \"FPS_KIOSK\"",
-							"};",
-							"",
-							"// ✅ Trim all string values",
-							"for (let key in payload) {",
-							"    if (typeof payload[key] === \"string\") payload[key] = payload[key].trim();",
-							"}",
-							"",
-							"// ✅ Convert payload to JSON string for HMAC",
-							"const message = JSON.stringify(payload);",
-							"",
-							"// ✅ Generate HMAC-SHA256 signature in Base64",
-							"const signature = CryptoJS.HmacSHA256(message, CryptoJS.enc.Utf8.parse(appKey));",
-							"const base64Signature = CryptoJS.enc.Base64.stringify(signature);",
-							"",
-							"// ✅ Store signature and body in environment",
-							"pm.environment.set(\"appsignature_checkoutBasket\", base64Signature);",
-							"pm.environment.set(\"requestBody_checkoutBasket\", message);",
-							"",
-							"// ✅ Debug logs",
-							"console.log(\"CSV userName:\", getValue(\"userName\"));",
-							"console.log(\"CSV storeCode:\", getValue(\"storeCode\"));",
-							"console.log(\"Generated lastUpdated:\", lastUpdated);",
-							"console.log(\"Final payload for HMAC:\", message);",
-							"console.log(\"Generated app_signature:\", base64Signature);",
 							""
 						],
 						"type": "text/javascript",
@@ -4589,7 +4523,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{{requestBody_checkoutBasket}}",
+					"raw": "{\"basket_id\":\"{{basket_id}}\",\"userCode\":\"{{userName}}\",\"storeCode\":\"{{storeCode}}\",\"printerInvoice\":\"72\",\"customerCardNo\":\"9478400001253315\",\"customerName\":\"Manali Malkani\",\"customerSurname\":\"\",\"customerTelephone\":\"\",\"customerMobile\":\"+971502838041\",\"customerZipCode\":\"\",\"customerAddress1\":\"Al Barsha-Mall of The Emirates - E11 Sheikh Zayed Rd - Al Barsha - Al Barsha 1 - Dubai - United Arab Emirates\",\"customerCity\":\"Al Barsha\",\"customerArea\":\"\",\"custEmail\":\"manalimalkani@gmail.com\",\"customerReferenceId\":\"\",\"mposTerminalNumber\":\"\",\"latitude\":\"\",\"longitude\":\"\",\"lastUpdated\":\"2025-07-08T03:02:36.987Z\",\"paymentMethod\":\"FPS_KIOSK\"}",
 					"options": {
 						"raw": {
 							"language": "json"
@@ -4880,6 +4814,95 @@
 					]
 				},
 				"description": "Generated from cURL: curl -H 'appId: Android' -H 'langCode: en' -H 'appVersion: 8566' -H 'env: UAT' -H 'deviceOS: 14.2' -H 'channelId: evs' -H 'appname: evs' -H 'countryCode: ARE' -H 'storeCode: 003' -H 'userCode: 9003301' -H 'accessToken: \"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJhY2Nlc3NfdG9rZW4iOiJjTVlUbzRlR1BUOFI0WjV3aGsxYndKNWpJV041IiwicmVmcmVzaF90b2tlbiI6ImRHUjJVZjAydXBsemdiVjVNRW1xQXl4VkF6WkNiSnlPIiwic3ViIjoic3ViamVjdC1zdWJqZWN0IiwiYXVkIjpbImF1ZGllbmNlMSIsImF1ZGllbmNlMiJdLCJpc3MiOiJ1cm46XC9cL2FwaWdlZS1lZGdlLUpXVC1wb2xpY3ktdGVzdCIsInVzZXJjb2RlIjoiOTAwMzMwMSAgICIsImlhdCI6MTc1MjA0NTU1OCwianRpIjoiZmMzNzU1YTgtMGM2ZS00ZWM1LTg2ZGUtZWE3NTg1Nzg3Y2ZkIn0.LHuZkQ0zitFS7Wc52qtCbaIy-sjKBIXQP31iun700YA\"' -H 'appsignature: rIX98xpB+yZF5WFQQr7Pa53kMXAaaI4VBFObnqG5Plw=' 'https://api-test.retailsso.com/v1/evs/myperformance'"
+			},
+			"response": []
+		},
+		{
+			"name": "https://api-prod.retailsso.com/v1/evs/checkoutbasket",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "appId",
+						"value": "Android"
+					},
+					{
+						"key": "langCode",
+						"value": "en"
+					},
+					{
+						"key": "appVersion",
+						"value": "8573"
+					},
+					{
+						"key": "env",
+						"value": "PROD"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "deviceOS",
+						"value": "15"
+					},
+					{
+						"key": "channelId",
+						"value": "evs"
+					},
+					{
+						"key": "appname",
+						"value": "evs"
+					},
+					{
+						"key": "countryCode",
+						"value": "QAT"
+					},
+					{
+						"key": "storeCode",
+						"value": "020"
+					},
+					{
+						"key": "userCode",
+						"value": "9020005"
+					},
+					{
+						"key": "accessToken",
+						"value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJhY2Nlc3NfdG9rZW4iOiJWem5taFRHdmNEaGRnTnViM3hVdEEyRWRnV0h0IiwicmVmcmVzaF90b2tlbiI6ImpkdE43ZktIY01pZ3Y1NlNONTk2SEdpTFN5WWN6TGxCIiwic3ViIjoic3ViamVjdC1zdWJqZWN0IiwiYXVkIjpbImF1ZGllbmNlMSIsImF1ZGllbmNlMiJdLCJpc3MiOiJ1cm46XC9cL2FwaWdlZS1lZGdlLUpXVC1wb2xpY3ktdGVzdCIsInVzZXJjb2RlIjoiOTAyMDAwNSIsImV4cCI6MTc1ODY0MDEwOCwiaWF0IjoxNzU4NTUzNzA4LCJqdGkiOiJhYzA2Y2M5MS0yMjhjLTQwYTctYjRhZS1kOGZjNTcyZjU1ZGUifQ.PfFo9oPs12975llg51JIDYJ76fU67IpQ40KitdrmlB0"
+					},
+					{
+						"key": "appsignature",
+						"value": "gPFi/yyxc7oXQoP/K4BRpRjnsFDadh77NH2R8FvW3NA="
+					},
+					{
+						"key": "Cookie",
+						"value": "_abck=076E9EF6808ABB1B67059FDCFDB25F88~-1~YAAQL+cVAhuuAzeZAQAAtLznbA7yUrtqAYh9UA0zmytnnIwSslppUCTbDcM4+0zPb9EqfdM0zoIY8OvTlzas+Qt9QkK2PM+hjr1mFMhJc4Dhx+NaJbUdW97MEVTMUJ+5VhTpX/W6+scexmw/xCB2uzGC8ZIDlk6mPugV5WqQwQzMxA6ouYOqywswntudkoxOhc1+3jk1QFNLKheHoeVrxlBUpe0H7MPBr/gLLE4MlejiZO7atCTXJFmvDTyqStVJNGEHO6dliMLrdwcMOGYJW2ak7g1zVhBofmUyJwmedBJF2a8knvVwrAaty9g6bYb4ZGuSM6dp4kWAxe+yB2ncha3pfRgYVvQCrUoa2RMWQ6KBocS1flTcCwEFmcxDcixVz9KIrj0jGXWzBlWfD4ooDWB225iKmm1OLayucbI7IrIp~-1~-1~-1~-1~-1; JSESSIONID=node0zlz47b77kxr01scw8r5j2a2zu123646.node0"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"basket_id\":\"c1633ba1-0d68-4611-9b73-83b698efc35e0414\",\"userCode\":\"9020005\",\"storeCode\":\"020\",\"printerInvoice\":\"72\",\"customerCardNo\":\"9478400001253315\",\"customerName\":\"Manali Malkani\",\"customerSurname\":\"\",\"customerTelephone\":\"\",\"customerMobile\":\"+971502838041\",\"customerZipCode\":\"\",\"customerAddress1\":\"Al Barsha-Mall of The Emirates - E11 Sheikh Zayed Rd - Al Barsha - Al Barsha 1 - Dubai - United Arab Emirates\",\"customerCity\":\"Al Barsha\",\"customerArea\":\"\",\"custEmail\":\"manalimalkani@gmail.com\",\"customerReferenceId\":\"\",\"mposTerminalNumber\":\"\",\"latitude\":\"\",\"longitude\":\"\",\"lastUpdated\":\"2025-09-22T15:25:37.435Z\",\"paymentMethod\":\"FPS_KIOSK\"}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://api-prod.retailsso.com/v1/evs/checkoutbasket",
+					"protocol": "https",
+					"host": [
+						"api-prod",
+						"retailsso",
+						"com"
+					],
+					"path": [
+						"v1",
+						"evs",
+						"checkoutbasket"
+					]
+				},
+				"description": "Generated from cURL: curl --location 'https://api-prod.retailsso.com/v1/evs/checkoutbasket' \\\n--header 'appId: Android' \\\n--header 'langCode: en' \\\n--header 'appVersion: 8573' \\\n--header 'env: PROD' \\\n--header 'Content-Type: application/json' \\\n--header 'deviceOS: 15' \\\n--header 'channelId: evs' \\\n--header 'appname: evs' \\\n--header 'countryCode: QAT' \\\n--header 'storeCode: 020' \\\n--header 'userCode: 9020005' \\\n--header 'accessToken: eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJhY2Nlc3NfdG9rZW4iOiJWem5taFRHdmNEaGRnTnViM3hVdEEyRWRnV0h0IiwicmVmcmVzaF90b2tlbiI6ImpkdE43ZktIY01pZ3Y1NlNONTk2SEdpTFN5WWN6TGxCIiwic3ViIjoic3ViamVjdC1zdWJqZWN0IiwiYXVkIjpbImF1ZGllbmNlMSIsImF1ZGllbmNlMiJdLCJpc3MiOiJ1cm46XC9cL2FwaWdlZS1lZGdlLUpXVC1wb2xpY3ktdGVzdCIsInVzZXJjb2RlIjoiOTAyMDAwNSIsImV4cCI6MTc1ODY0MDEwOCwiaWF0IjoxNzU4NTUzNzA4LCJqdGkiOiJhYzA2Y2M5MS0yMjhjLTQwYTctYjRhZS1kOGZjNTcyZjU1ZGUifQ.PfFo9oPs12975llg51JIDYJ76fU67IpQ40KitdrmlB0' \\\n--header 'appsignature: gPFi/yyxc7oXQoP/K4BRpRjnsFDadh77NH2R8FvW3NA=' \\\n--header 'Cookie: _abck=076E9EF6808ABB1B67059FDCFDB25F88~-1~YAAQL+cVAhuuAzeZAQAAtLznbA7yUrtqAYh9UA0zmytnnIwSslppUCTbDcM4+0zPb9EqfdM0zoIY8OvTlzas+Qt9QkK2PM+hjr1mFMhJc4Dhx+NaJbUdW97MEVTMUJ+5VhTpX/W6+scexmw/xCB2uzGC8ZIDlk6mPugV5WqQwQzMxA6ouYOqywswntudkoxOhc1+3jk1QFNLKheHoeVrxlBUpe0H7MPBr/gLLE4MlejiZO7atCTXJFmvDTyqStVJNGEHO6dliMLrdwcMOGYJW2ak7g1zVhBofmUyJwmedBJF2a8knvVwrAaty9g6bYb4ZGuSM6dp4kWAxe+yB2ncha3pfRgYVvQCrUoa2RMWQ6KBocS1flTcCwEFmcxDcixVz9KIrj0jGXWzBlWfD4ooDWB225iKmm1OLayucbI7IrIp~-1~-1~-1~-1~-1; JSESSIONID=node0zlz47b77kxr01scw8r5j2a2zu123646.node0' \\\n--data-raw '{\"basket_id\":\"c1633ba1-0d68-4611-9b73-83b698efc35e0414\",\"userCode\":\"9020005\",\"storeCode\":\"020\",\"printerInvoice\":\"72\",\"customerCardNo\":\"9478400001253315\",\"customerName\":\"Manali Malkani\",\"customerSurname\":\"\",\"customerTelephone\":\"\",\"customerMobile\":\"+971502838041\",\"customerZipCode\":\"\",\"customerAddress1\":\"Al Barsha-Mall of The Emirates - E11 Sheikh Zayed Rd - Al Barsha - Al Barsha 1 - Dubai - United Arab Emirates\",\"customerCity\":\"Al Barsha\",\"customerArea\":\"\",\"custEmail\":\"manalimalkani@gmail.com\",\"customerReferenceId\":\"\",\"mposTerminalNumber\":\"\",\"latitude\":\"\",\"longitude\":\"\",\"lastUpdated\":\"2025-09-22T15:25:37.435Z\",\"paymentMethod\":\"FPS_KIOSK\"}'"
 			},
 			"response": []
 		}
