@@ -3912,39 +3912,53 @@
 					"script": {
 						"exec": [
 							"const appKey = pm.environment.get(\"API_ENCRYPTION_KEY\");",
-							"const rawBasket = pm.environment.get(\"basket_raw\");",
+							"let basket = JSON.parse(pm.environment.get(\"basketData\"));",
 							"",
-							"if (!appKey || !rawBasket) {",
-							"    console.error(\"Missing API_ENCRYPTION_KEY or basket_raw.\");",
-							"    return;",
-							"}",
+							"// ✅ Calculate tomorrow's date in ISO format",
+							"let tomorrow = new Date();",
+							"tomorrow.setDate(tomorrow.getDate() + 1);",
+							"let optedDeliveryDate = tomorrow.toISOString(); // e.g. \"2025-09-24T09:41:00.123Z\"",
 							"",
-							"try {",
-							"    // Ensure basket_raw is valid JSON",
-							"    const basketObj = JSON.parse(rawBasket);",
+							"// ✅ Modify basket with update-specific fields",
+							"basket.Items[0].optedDeliveryType = {",
+							"    \"label\": \"Selling Area\",",
+							"    \"code\": \"002\"",
+							"};",
+							"basket.Items[0].optedDeliveryDate = optedDeliveryDate;",
 							"",
-							"    // Stringify exactly as API expects",
-							"    const message = JSON.stringify(basketObj);",
+							"// ✅ Build the payload for updateBasket",
+							"let payload = { basket: basket };",
+							"pm.environment.set(\"updateBasketPayload\", JSON.stringify(payload));",
 							"",
-							"    // Generate HMAC-SHA256 signature",
-							"    const signature = CryptoJS.HmacSHA256(message, CryptoJS.enc.Utf8.parse(appKey));",
-							"    const base64Signature = CryptoJS.enc.Base64.stringify(signature);",
+							"// ✅ Generate app_signature",
+							"if (!appKey || !payload) {",
+							"    console.error(\"Missing API_ENCRYPTION_KEY or basket payload.\");",
+							"} else {",
+							"    try {",
+							"        // Stringify exactly as API expects",
+							"        const message = JSON.stringify(payload);",
 							"",
-							"    // Set header for signature",
-							"    pm.request.headers.upsert({",
-							"        key: \"appsignature\",",
-							"        value: base64Signature",
-							"    });",
+							"        // Generate HMAC-SHA256 signature",
+							"        const signature = CryptoJS.HmacSHA256(",
+							"            message,",
+							"            CryptoJS.enc.Utf8.parse(appKey)",
+							"        );",
+							"        const base64Signature = CryptoJS.enc.Base64.stringify(signature);",
 							"",
-							"    // Optional: set to env for logging/debugging",
-							"    pm.environment.set(\"app_signature_updatebasket\", base64Signature);",
+							"        // Set header for signature dynamically",
+							"        pm.request.headers.upsert({",
+							"            key: \"appsignature\",",
+							"            value: base64Signature",
+							"        });",
 							"",
-							"    // Logging",
-							"    console.log(\"Signature payload:\", message);",
-							"    console.log(\"Generated appsignature:\", base64Signature);",
+							"        // Optional: also store in env for debugging",
+							"        pm.environment.set(\"app_signature_updatebasket\", base64Signature);",
 							"",
-							"} catch (e) {",
-							"    console.error(\"Error parsing basket_raw:\", e.message);",
+							"        console.log(\"Signature payload:\", message);",
+							"        console.log(\"Generated appsignature:\", base64Signature);",
+							"    } catch (e) {",
+							"        console.error(\"Error while generating appsignature:\", e.message);",
+							"    }",
 							"}",
 							""
 						],
@@ -4026,7 +4040,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"basket\": {{basket_raw}}\n}",
+					"raw": "{{updateBasketPayload}}",
 					"options": {
 						"raw": {
 							"language": "json"
@@ -4362,7 +4376,7 @@
 					}
 				],
 				"url": {
-					"raw": "{{Url}}/productdesc?productId=2176929",
+					"raw": "{{Url}}/productdesc?productId={{itemNumber}}",
 					"host": [
 						"{{Url}}"
 					],
@@ -4372,7 +4386,7 @@
 					"query": [
 						{
 							"key": "productId",
-							"value": "2176929"
+							"value": "{{itemNumber}}"
 						}
 					]
 				},
@@ -4409,15 +4423,15 @@
 							"    basket_id: (pm.environment.get(\"basket_id\") || \"\").trim(), // ✅ always from environment",
 							"    userCode: getValue(\"userName\"),",
 							"    storeCode: getValue(\"storeCode\"),",
-							"    printerInvoice: \"72\",",
-							"    customerCardNo: \"9478400001253315\",",
-							"    customerName: \"Manali Malkani\",",
+							"    printerInvoice: \"81\",",
+							"    customerCardNo: \"9263420001136537\",",
+							"    customerName: \"Yuliya test\",",
 							"    customerSurname: \"\",",
 							"    customerTelephone: \"\",",
 							"    customerMobile: \"+971502838041\",",
 							"    customerZipCode: \"\",",
-							"    customerAddress1: \"Al Barsha-Mall of The Emirates - E11 Sheikh Zayed Rd - Al Barsha - Al Barsha 1 - Dubai - United Arab Emirates\",",
-							"    customerCity: \"Al Barsha\",",
+							"    customerAddress1: \"\",",
+							"    customerCity: \"\",",
 							"    customerArea: \"\",",
 							"    custEmail: \"manalimalkani@gmail.com\",",
 							"    customerReferenceId: \"\",",
@@ -4425,7 +4439,7 @@
 							"    latitude: \"\",",
 							"    longitude: \"\",",
 							"    lastUpdated: \"2025-07-08T03:02:36.987Z\",",
-							"    paymentMethod: \"FPS_KIOSK\"",
+							"    paymentMethod: \"FPS\"",
 							"};",
 							"// ✅ Trim all string values",
 							"for (let key in payload) {",
@@ -4448,6 +4462,187 @@
 							"console.log(\"lastUpdated:\", pm.environment.get(\"lastUpdated\"));",
 							"console.log(\"HMAC being sent:\\n\", pm.environment.get(\"appsignature_checkoutBasket\"));",
 							"console.log(\"Message JSON for HMAC:\", message);",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							""
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
+			"protocolProfileBehavior": {
+				"disabledSystemHeaders": {
+					"content-type": true,
+					"content-length": true,
+					"host": true,
+					"user-agent": true,
+					"accept": true,
+					"accept-encoding": true,
+					"connection": true
+				}
+			},
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "appId",
+						"value": "{{appId}}"
+					},
+					{
+						"key": "langCode",
+						"value": "{{langCode}}"
+					},
+					{
+						"key": "appVersion",
+						"value": "{{appVersion}}"
+					},
+					{
+						"key": "env",
+						"value": "{{env}}"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "deviceOS",
+						"value": "{{deviceOS}}"
+					},
+					{
+						"key": "channelId",
+						"value": "{{channelId}}"
+					},
+					{
+						"key": "appname",
+						"value": "{{channelId}}"
+					},
+					{
+						"key": "countryCode",
+						"value": "{{countryCode}}"
+					},
+					{
+						"key": "storeCode",
+						"value": "{{storeCode}}"
+					},
+					{
+						"key": "userCode",
+						"value": "{{userName}}"
+					},
+					{
+						"key": "accessToken",
+						"value": "{{accessToken}}"
+					},
+					{
+						"key": "appsignature",
+						"value": "{{appsignature_checkoutBasket}}"
+					},
+					{
+						"key": "marchID",
+						"value": "{{userName}}",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"basket_id\":\"{{basket_id}}\",\"userCode\":\"{{userName}}\",\"storeCode\":\"{{storeCode}}\",\"printerInvoice\":\"81\",\"customerCardNo\":\"9263420001136537\",\"customerName\":\"Yuliya test\",\"customerSurname\":\"\",\"customerTelephone\":\"\",\"customerMobile\":\"+971502838041\",\"customerZipCode\":\"\",\"customerAddress1\":\"\",\"customerCity\":\"\",\"customerArea\":\"\",\"custEmail\":\"manalimalkani@gmail.com\",\"customerReferenceId\":\"\",\"mposTerminalNumber\":\"\",\"latitude\":\"\",\"longitude\":\"\",\"lastUpdated\":\"2025-07-08T03:02:36.987Z\",\"paymentMethod\":\"FPS\"}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{Url}}/checkoutbasket",
+					"host": [
+						"{{Url}}"
+					],
+					"path": [
+						"checkoutbasket"
+					]
+				},
+				"description": "Generated from cURL: curl -XPOST -H 'appId: Android' -H 'langCode: en' -H 'appVersion: 8563' -H 'env: UAT' -H 'Content-Type: application/json' -H 'deviceOS: 14.2' -H 'channelId: evs' -H 'appname: evs' -H 'countryCode: ARE' -H 'storeCode: 003' -H 'userCode: 9003301' -H 'accessToken: \"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJhY2Nlc3NfdG9rZW4iOiJJRFVHdDl0a1BmNlZmY1FMTnpZazJYZWJRZGhvIiwicmVmcmVzaF90b2tlbiI6IkdoQ2RGYm13SXNyTGpFVTBjQTBXTkFKWWRWRTlKNkhGIiwic3ViIjoic3ViamVjdC1zdWJqZWN0IiwiYXVkIjpbImF1ZGllbmNlMSIsImF1ZGllbmNlMiJdLCJpc3MiOiJ1cm46XC9cL2FwaWdlZS1lZGdlLUpXVC1wb2xpY3ktdGVzdCIsInVzZXJjb2RlIjoiOTAwMzMwMSAgICIsImlhdCI6MTc1MTg3MDI5MywianRpIjoiZmI4NmUyZjktNDljYS00M2E1LTg5NTEtNWNlMmMwNzFjZDI0In0.hI8YYHtniIe7fcxrgOmzQLnGy3-tnUN1q9sfvchLY94\"' -H 'appsignature: 9bHueNzrSj6KFw7Fqcsg0oLPaoOks+WW3GPljFubzMc=' -d '{\"basket_id\":\"f3f826b8-7145-4c89-b609-2759e6867e1c5164\",\"userCode\":\"9003301   \",\"storeCode\":\"003\",\"printerInvoice\":\"72\",\"customerCardNo\":\"9478400001253315\",\"customerName\":\"Manali Malkani\",\"customerSurname\":\"\",\"customerTelephone\":\"\",\"customerMobile\":\"+971502838041\",\"customerZipCode\":\"\",\"customerAddress1\":\"Al Barsha-Mall of The Emirates - E11 Sheikh Zayed Rd - Al Barsha - Al Barsha 1 - Dubai - United Arab Emirates\",\"customerCity\":\"Al Barsha\",\"customerArea\":\"\",\"custEmail\":\"manalimalkani@gmail.com\",\"customerReferenceId\":\"\",\"mposTerminalNumber\":\"\",\"latitude\":\"\",\"longitude\":\"\",\"lastUpdated\":\"2024-01-02T11:21:24.179Z\",\"paymentMethod\":\"FPS_KIOSK\"}' 'https://api-test.retailsso.com/v1/evs/checkoutbasket'"
+			},
+			"response": []
+		},
+		{
+			"name": "checkoutbasket Copy",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"// ✅ Get API key from environment and trim",
+							"const appKey = (pm.environment.get(\"API_ENCRYPTION_KEY\") || \"\").trim();",
+							"",
+							"// ✅ Helper: CSV first → fallback to environment, trim, remove quotes",
+							"function getValue(key) {",
+							"    let value = pm.iterationData ? pm.iterationData.get(key) : null;",
+							"    if (value === undefined || value === null) {",
+							"        value = pm.environment.get(key) || \"\";",
+							"    }",
+							"    value = value.toString().trim();",
+							"    if (value.startsWith('\"') && value.endsWith('\"')) {",
+							"        value = value.slice(1, -1);",
+							"    }",
+							"    return value;",
+							"}",
+							"",
+							"// ✅ Build payload with consistent key order",
+							"const payload = {",
+							"    basket_id: (pm.environment.get(\"basket_id\") || \"\").trim(),",
+							"    userCode: getValue(\"userName\"),",
+							"    storeCode: getValue(\"storeCode\"),",
+							"    printerInvoice: \"72\",",
+							"    customerCardNo: \"9478400001253315\",",
+							"    customerName: \"Manali Malkani\",",
+							"    customerSurname: \"\",",
+							"    customerTelephone: \"\",",
+							"    customerMobile: \"+971502838041\",",
+							"    customerZipCode: \"\",",
+							"    customerAddress1: \"Al Barsha-Mall of The Emirates - E11 Sheikh Zayed Rd - Al Barsha - Al Barsha 1 - Dubai - United Arab Emirates\",",
+							"    customerCity: \"Al Barsha\",",
+							"    customerArea: \"\",",
+							"    custEmail: \"manalimalkani@gmail.com\",",
+							"    customerReferenceId: \"\",",
+							"    mposTerminalNumber: \"\",",
+							"    latitude: \"\",",
+							"    longitude: \"\",",
+							"    lastUpdated: \"2025-07-08T03:02:36.987Z\",",
+							"    paymentMethod: \"FPS_KIOSK\"",
+							"};",
+							"",
+							"// ✅ Trim all string values",
+							"for (let key in payload) {",
+							"    if (typeof payload[key] === \"string\") payload[key] = payload[key].trim();",
+							"}",
+							"",
+							"// ✅ Convert payload to JSON string in consistent order",
+							"const message = JSON.stringify(payload);",
+							"",
+							"// ✅ Generate HMAC-SHA256 signature",
+							"const signature = CryptoJS.HmacSHA256(message, CryptoJS.enc.Utf8.parse(appKey));",
+							"const base64Signature = CryptoJS.enc.Base64.stringify(signature);",
+							"",
+							"// ✅ Store signature in environment for request",
+							"pm.environment.set(\"appsignature_checkoutBasket\", base64Signature);",
+							"",
+							"// ✅ Debug logs",
+							"console.log(\"CSV userName:\", getValue(\"userName\"));",
+							"console.log(\"CSV storeCode:\", getValue(\"storeCode\"));",
+							"console.log(\"Message for HMAC:\", message);",
+							"console.log(\"Generated app_signature:\", base64Signature);",
+							"console.log(\"lastUpdated:\", pm.environment.get(\"lastUpdated\"));",
+							"console.log(\"Request body being sent:\\n\", pm.environment.get(\"requestBody_checkoutBasket\"));",
+							"console.log(\"HMAC being sent:\\n\", pm.environment.get(\"appsignature_checkoutBasket\"));",
 							""
 						],
 						"type": "text/javascript",
@@ -4523,7 +4718,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\"basket_id\":\"{{basket_id}}\",\"userCode\":\"{{userName}}\",\"storeCode\":\"{{storeCode}}\",\"printerInvoice\":\"72\",\"customerCardNo\":\"9478400001253315\",\"customerName\":\"Manali Malkani\",\"customerSurname\":\"\",\"customerTelephone\":\"\",\"customerMobile\":\"+971502838041\",\"customerZipCode\":\"\",\"customerAddress1\":\"Al Barsha-Mall of The Emirates - E11 Sheikh Zayed Rd - Al Barsha - Al Barsha 1 - Dubai - United Arab Emirates\",\"customerCity\":\"Al Barsha\",\"customerArea\":\"\",\"custEmail\":\"manalimalkani@gmail.com\",\"customerReferenceId\":\"\",\"mposTerminalNumber\":\"\",\"latitude\":\"\",\"longitude\":\"\",\"lastUpdated\":\"2025-07-08T03:02:36.987Z\",\"paymentMethod\":\"FPS_KIOSK\"}",
+					"raw": "{{requestBody_checkoutBasket}}",
 					"options": {
 						"raw": {
 							"language": "json"
